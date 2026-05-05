@@ -1,0 +1,2944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ENTITY AI — DMZ Gateway</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0c0c0d">
+<style>
+/* ── TOKENS ─────────────────────────────────────── */
+:root {
+  --h1:191; --h2:153;
+  --acc1:hsl(var(--h1),100%,50%);
+  --acc2:hsl(var(--h2),100%,50%);
+  --acc1-dim:hsla(var(--h1),100%,50%,0.1);
+  --acc2-dim:hsla(var(--h2),100%,50%,0.08);
+  --acc1-b:hsla(var(--h1),100%,50%,0.25);
+  --acc2-b:hsla(var(--h2),100%,50%,0.22);
+  --bg:#0a0a0b; --bg2:#0f0f11; --bg3:#141418; --bg4:#1a1a1f;
+  --border:rgba(255,255,255,0.055); --border2:rgba(255,255,255,0.1);
+  --text:rgba(255,255,255,0.88); --text2:rgba(255,255,255,0.42);
+  --text3:rgba(255,255,255,0.2); --text4:rgba(255,255,255,0.12);
+  --err:#FF404D; --warn:#FFB020; --success:#198754;
+  --font:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --mono:'SF Mono','ui-monospace','Menlo',monospace;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bot:env(safe-area-inset-bottom,0px);
+  --sidebar-w:220px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;outline:none;-webkit-tap-highlight-color:transparent;}
+
+/* ── BOOT OVERLAY ─────────────────────────────── */
+#boot-overlay{
+  position:fixed;inset:0;z-index:9999;background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px;
+  transition:opacity 0.7s ease,visibility 0.7s ease;
+}
+#boot-overlay.done{opacity:0;visibility:hidden;pointer-events:none;}
+.boot-logo{display:flex;flex-direction:column;align-items:center;gap:20px;}
+.boot-mark{
+  display:flex;flex-direction:column;gap:8px;align-items:center;
+  opacity:0;transform:translateY(8px);
+  animation:bmi 0.5s ease 0.2s forwards;
+}
+@keyframes bmi{to{opacity:1;transform:none;}}
+.boot-bar{
+  height:8px;border-radius:1.5px;position:relative;overflow:hidden;
+  background:rgba(255,255,255,0.06);
+}
+.boot-bar:nth-child(1){width:48px;}
+.boot-bar:nth-child(2){width:36px;}
+.boot-bar:nth-child(3){width:24px;}
+@keyframes boot-fill{
+  0%{transform:translateX(-100%);opacity:0;}
+  20%{opacity:1;}
+  100%{transform:translateX(0);opacity:1;}
+}
+.boot-bar::after{
+  content:'';position:absolute;inset:0;
+  background:var(--acc1);transform:translateX(-100%);
+  animation:boot-fill 0.7s cubic-bezier(0.16,1,0.3,1) forwards;
+}
+.boot-bar:nth-child(1)::after{animation-delay:0.5s;}
+.boot-bar:nth-child(2)::after{animation-delay:0.72s;}
+.boot-bar:nth-child(3)::after{animation-delay:0.94s;}
+.boot-wordmark{
+  font-family:var(--font);font-size:42px;font-weight:700;letter-spacing:-0.05em;color:var(--text);
+  opacity:0;transform:translateX(-6px);animation:bwi 0.5s ease 0.65s forwards;
+}
+@keyframes bwi{to{opacity:1;transform:none;}}
+.boot-sub{
+  font-family:var(--mono);font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:var(--text3);
+  opacity:0;animation:bwi 0.4s ease 1.1s forwards;
+}
+.boot-prog-wrap{
+  width:200px;height:1px;background:var(--border);border-radius:1px;overflow:hidden;
+  opacity:0;animation:bwi 0.4s ease 1.2s forwards;
+}
+.boot-prog-fill{height:100%;width:0%;background:var(--acc1);border-radius:1px;transition:width 0.32s ease;}
+.boot-status{
+  font-family:var(--mono);font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text3);
+  opacity:0;animation:bwi 0.4s ease 1.3s forwards;min-height:14px;
+}
+
+/* ── SCANLINES ────────────────────────────────── */
+#scanlines{
+  position:fixed;inset:0;z-index:9998;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);
+  opacity:0.55;
+}
+
+/* ── LAYOUT ───────────────────────────────────── */
+body{
+  background:var(--bg);color:var(--text);font-family:var(--font);font-size:13px;
+  height:100vh;display:flex;overflow:hidden;-webkit-font-smoothing:antialiased;
+}
+
+/* ── SIDEBAR ──────────────────────────────────── */
+aside{
+  width:var(--sidebar-w);flex-shrink:0;
+  background:var(--bg);border-right:0.5px solid var(--border);
+  display:flex;flex-direction:column;
+  padding:calc(16px + var(--safe-top)) 0 var(--safe-bot);
+  position:relative;overflow:hidden;
+}
+aside::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 28px,rgba(255,255,255,0.01) 28px,rgba(255,255,255,0.01) 29px);
+}
+/* frosted glass depth layer — sits behind sidebar content */
+aside::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,0.012) 0%,transparent 60%);
+}
+
+/* ────────────────────────────────────────────────
+   MONOGRAM STATE MACHINE
+   States: idle | thinking | learning | error | paused
+   Managed via JS: setMarkState(state)
+   Warm-up from paused: setMarkState('warmup') → then 'idle'
+   ──────────────────────────────────────────────── */
+.mono-mark{display:flex;flex-direction:column;gap:4px;flex-shrink:0;position:relative;}
+.mbar{
+  display:block;border-radius:1px;
+  position:relative;overflow:hidden;
+  /* transition for warmup phase — background colour */
+  transition:background 1.8s ease, opacity 1.8s ease;
+}
+.mbar:nth-child(1){height:5px;width:15px;}
+.mbar:nth-child(2){height:5px;width:11px;}
+.mbar:nth-child(3){height:5px;width:7px;}
+
+/* pseudo elements hold the sweep light — also transition */
+.mbar::after,.mbar::before{
+  content:'';position:absolute;inset:0;width:55%;border-radius:inherit;
+}
+
+/* ── IDLE: slow gentle sweep, dim ── */
+@keyframes sw-idle{0%{transform:translateX(-130%);}100%{transform:translateX(260%);}}
+.mark-idle .mbar{background:rgba(255,255,255,0.1);}
+.mark-idle .mbar::after{
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.25) 50%,transparent);
+  animation:sw-idle 2.8s linear infinite;
+}
+.mark-idle .mbar:nth-child(2)::after{animation-delay:0.6s;}
+.mark-idle .mbar:nth-child(3)::after{animation-delay:1.2s;}
+
+/* ── THINKING (chat response in flight): fast acc1 scan ── */
+@keyframes sw-think{0%{transform:translateX(-130%);}100%{transform:translateX(260%);}}
+.mark-thinking .mbar{background:var(--acc1-dim);}
+.mark-thinking .mbar::after{
+  background:linear-gradient(90deg,transparent,var(--acc1) 50%,transparent);
+  animation:sw-think 0.9s linear infinite;
+}
+.mark-thinking .mbar:nth-child(2)::after{animation-delay:0.22s;}
+.mark-thinking .mbar:nth-child(3)::after{animation-delay:0.44s;}
+
+/* ── LEARNING / FEEDBACK LOOP: dual-pulse acc2, staggered ── */
+@keyframes sw-learn-a{
+  0%,100%{transform:translateX(-130%);opacity:0;}
+  12%{opacity:1;}
+  88%{opacity:0.5;}
+  96%{transform:translateX(240%);opacity:0;}
+}
+@keyframes sw-learn-b{
+  0%,100%{transform:translateX(-130%);opacity:0;}
+  12%{opacity:0.6;}
+  88%{opacity:0.25;}
+  96%{transform:translateX(240%);opacity:0;}
+}
+.mark-learning .mbar{background:var(--acc2-dim);}
+.mark-learning .mbar::after{
+  width:30%;
+  background:linear-gradient(90deg,transparent,var(--acc2),transparent);
+  animation:sw-learn-a 1.5s ease-in-out infinite;
+}
+.mark-learning .mbar::before{
+  width:20%;
+  background:linear-gradient(90deg,transparent,var(--acc2),transparent);
+  animation:sw-learn-b 1.5s ease-in-out infinite;
+  animation-delay:0.75s;
+}
+.mark-learning .mbar:nth-child(2)::after{animation-delay:0.5s;}
+.mark-learning .mbar:nth-child(2)::before{animation-delay:1.25s;}
+.mark-learning .mbar:nth-child(3)::after{animation-delay:1.0s;}
+.mark-learning .mbar:nth-child(3)::before{animation-delay:0.25s;}
+
+/* ── ERROR: flicker + jitter ── */
+@keyframes sw-err-flk{0%,100%{opacity:1;}20%{opacity:0.25;}55%{opacity:1;}78%{opacity:0.35;}90%{opacity:1;}}
+@keyframes sw-err-jit{0%,100%{transform:translateX(0);}25%{transform:translateX(-1.5px);}50%{transform:translateX(1px);}75%{transform:translateX(-0.5px);}}
+.mark-error .mbar{
+  background:var(--err);
+  animation:sw-err-flk 0.38s step-end infinite,sw-err-jit 0.38s ease-in-out infinite;
+}
+.mark-error .mbar:nth-child(2){animation-delay:0.08s,0.08s;}
+.mark-error .mbar:nth-child(3){animation-delay:0.16s,0.16s;}
+.mark-error .mbar::after{display:none;}
+
+/* ── PAUSED: all bars same flat dim grey, no animation ── */
+.mark-paused .mbar{
+  background:rgba(255,255,255,0.1);
+  opacity:0.22;
+  transition:background 0.5s ease,opacity 0.5s ease;
+}
+.mark-paused .mbar::after,.mark-paused .mbar::before{display:none;}
+
+/* ── WARMUP: bars gradually light up bar-by-bar ──
+   Applied via JS: add class mark-warmup, remove after 2.4s → set mark-idle
+   We stagger with animation-delay on each bar */
+@keyframes warmup-bar{
+  0%  {background:rgba(255,255,255,0.1);opacity:0.22;}
+  40% {background:rgba(255,255,255,0.28);opacity:0.6;}
+  100%{background:rgba(255,255,255,0.1);opacity:1;}
+}
+.mark-warmup .mbar{
+  animation:warmup-bar 2.2s ease forwards;
+}
+.mark-warmup .mbar:nth-child(1){animation-delay:0s;}
+.mark-warmup .mbar:nth-child(2){animation-delay:0.45s;}
+.mark-warmup .mbar:nth-child(3){animation-delay:0.9s;}
+.mark-warmup .mbar::after{display:none;}
+
+/* ── BRAND LOCKUP ─────────────────────────────── */
+.brand-lockup{
+  display:flex;align-items:center;gap:8px;
+  padding:0 16px 20px;border-bottom:0.5px solid var(--border);margin-bottom:16px;
+}
+.brand-text-group{display:flex;flex-direction:column;}
+.brand-wordmark{
+  font-size:16px;font-weight:700;letter-spacing:-0.04em;color:var(--text);
+  line-height:1;display:flex;align-items:baseline;gap:6px;
+}
+.brand-version{font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:var(--text3);font-weight:500;font-family:var(--mono);}
+.brand-module{font-size:8px;letter-spacing:0.18em;text-transform:uppercase;color:var(--acc1);opacity:0.7;font-weight:500;margin-top:2px;}
+
+/* ── SIDEBAR NAV ──────────────────────────────── */
+.sb-group{padding:0 10px 12px;}
+.sb-label{font-size:8px;font-weight:600;letter-spacing:0.18em;text-transform:uppercase;color:var(--text4);padding:6px 6px 5px;}
+.sb-item{
+  display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:3px;
+  color:var(--text2);font-size:11px;cursor:pointer;position:relative;user-select:none;
+  transition:background 0.12s,color 0.12s;
+}
+.sb-item:hover{background:rgba(255,255,255,0.04);color:var(--text);}
+.sb-item.active{color:var(--acc1);background:var(--acc1-dim);}
+.sb-item.active::before{
+  content:'';position:absolute;left:0;top:25%;bottom:25%;
+  width:2px;background:var(--acc1);border-radius:0 1px 1px 0;
+}
+.sb-icon{width:14px;height:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center;opacity:0.5;}
+.sb-item.active .sb-icon{opacity:1;}
+.sb-badge{margin-left:auto;font-size:8px;padding:1px 5px;border-radius:2px;letter-spacing:0.07em;}
+.sb-badge.green{background:var(--acc2-dim);color:var(--acc2);}
+.sb-badge.cyan{background:var(--acc1-dim);color:var(--acc1);}
+.sb-badge.dim{background:rgba(255,255,255,0.05);color:var(--text3);}
+.tool-dot{width:5px;height:5px;border-radius:50%;background:var(--text4);margin-left:auto;flex-shrink:0;transition:background 0.3s;}
+.tool-dot.on{background:var(--acc2);}
+
+/* ── SIGNAL METER ─────────────────────────────── */
+.signal-meter{
+  display:flex;align-items:flex-end;gap:2px;height:12px;flex-shrink:0;
+}
+.sig-bar{
+  width:3px;border-radius:1px;background:var(--text4);
+  transition:background 0.4s ease, height 0.4s ease;
+}
+.sig-bar:nth-child(1){height:4px;}
+.sig-bar:nth-child(2){height:7px;}
+.sig-bar:nth-child(3){height:10px;}
+.sig-bar:nth-child(4){height:12px;}
+.sig-bar.lit{background:var(--acc2);}
+
+/* ── SIDEBAR FOOTER ──────────────────────────── */
+.sb-footer{
+  margin-top:auto;border-top:0.5px solid var(--border);
+  padding:12px 10px 0;display:flex;flex-direction:column;gap:8px;
+}
+.user-badge{
+  display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:3px;
+  background:rgba(255,255,255,0.03);cursor:pointer;transition:background 0.12s;
+}
+.user-badge:hover{background:rgba(255,255,255,0.05);}
+.user-avatar{
+  width:28px;height:28px;border-radius:50%;background:var(--bg4);
+  border:0.5px solid var(--border2);display:flex;align-items:center;justify-content:center;
+  font-size:13px;flex-shrink:0;
+}
+.user-name{font-size:11px;font-weight:600;color:var(--text);}
+.user-sub{font-size:9px;color:var(--text3);font-family:var(--mono);}
+.status-tag{
+  display:flex;align-items:center;gap:6px;font-size:9px;font-family:var(--mono);
+  font-weight:600;letter-spacing:0.12em;text-transform:uppercase;
+  color:var(--text3);background:rgba(255,255,255,0.04);border-radius:2px;padding:5px 8px;
+}
+@keyframes pulse-dot{0%,100%{opacity:1;}50%{opacity:0.25;}}
+.status-dot{width:5px;height:5px;border-radius:50%;background:var(--warn);animation:pulse-dot 1.4s ease-in-out infinite;}
+.status-dot.on{background:var(--acc2);animation:none;}
+.status-dot.err{background:var(--err);animation:pulse-dot 0.7s ease-in-out infinite;}
+
+/* ── PAUSED STATE CHIP ──────────────────────── */
+.paused-chip{
+  display:none;align-items:center;gap:6px;font-size:9px;font-family:var(--mono);
+  letter-spacing:0.12em;text-transform:uppercase;color:var(--warn);
+  background:rgba(255,176,32,0.08);border:0.5px solid rgba(255,176,32,0.2);
+  border-radius:2px;padding:5px 8px;cursor:pointer;
+  transition:background 0.12s;
+}
+.paused-chip:hover{background:rgba(255,176,32,0.14);}
+.paused-chip.visible{display:flex;}
+
+/* ── MAIN ────────────────────────────────────── */
+main{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative;padding-top:var(--safe-top);}
+
+/* ── TITLE BAR ───────────────────────────────── */
+.title-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 20px;border-bottom:0.5px solid var(--border);
+  background:rgba(10,10,11,0.88);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  flex-shrink:0;gap:16px;
+}
+.title-bar-left{display:flex;align-items:center;gap:12px;}
+.panel-title{font-size:12px;font-weight:600;letter-spacing:-0.01em;color:var(--text);}
+.panel-crumb{font-size:10px;color:var(--text3);letter-spacing:0.06em;text-transform:uppercase;}
+.title-bar-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+
+/* ── MOOD STRIP ──────────────────────────────── */
+.mood-strip{
+  display:flex;align-items:center;gap:10px;
+  border-left:0.5px solid var(--border);padding-left:12px;
+  overflow:hidden;max-width:300px;
+  transition:max-width 0.3s cubic-bezier(0.4,0,0.2,1),opacity 0.22s ease,padding 0.3s ease;
+}
+.mood-strip.collapsed{max-width:0;opacity:0;padding-left:0;pointer-events:none;}
+.mood-presets{display:flex;gap:5px;}
+.mood-dot{
+  width:12px;height:12px;border-radius:50%;cursor:pointer;
+  border:1.5px solid transparent;transition:transform 0.12s,border-color 0.12s;flex-shrink:0;
+}
+.mood-dot:hover{transform:scale(1.22);}
+.mood-dot.sel{border-color:rgba(255,255,255,0.5);}
+input[type=range].mood-slider{
+  -webkit-appearance:none;appearance:none;
+  width:80px;height:2px;border-radius:1px;outline:none;cursor:pointer;
+  background:linear-gradient(90deg,var(--acc1),var(--acc2));
+}
+input[type=range].mood-slider::-webkit-slider-thumb{
+  -webkit-appearance:none;width:10px;height:10px;border-radius:50%;
+  background:var(--acc1);border:2px solid var(--bg);
+}
+.mood-name{font-size:8px;letter-spacing:0.14em;text-transform:uppercase;color:var(--acc1);font-weight:600;min-width:44px;}
+.mood-toggle-btn{
+  display:flex;align-items:center;gap:4px;font-size:9px;letter-spacing:0.1em;
+  text-transform:uppercase;color:var(--text3);cursor:pointer;
+  border:none;background:none;font-family:var(--font);transition:color 0.12s;flex-shrink:0;
+}
+.mood-toggle-btn:hover{color:var(--text2);}
+.mt-arrow{font-size:8px;transition:transform 0.25s ease;display:inline-block;}
+.mt-arrow.open{transform:rotate(180deg);}
+
+/* header buttons */
+.hbtn{
+  font-size:9px;letter-spacing:0.1em;text-transform:uppercase;
+  background:rgba(255,255,255,0.04);color:var(--text2);
+  border:0.5px solid var(--border);border-radius:2px;
+  padding:5px 10px;cursor:pointer;font-family:var(--font);
+  transition:background 0.12s,color 0.12s;
+}
+.hbtn:hover{background:rgba(255,255,255,0.07);color:var(--text);}
+.hbtn.danger{color:var(--err);border-color:rgba(255,64,77,0.2);background:rgba(255,64,77,0.05);}
+.hbtn.danger:hover{background:rgba(255,64,77,0.1);}
+.hbtn.warn-btn{color:var(--warn);border-color:rgba(255,176,32,0.25);background:rgba(255,176,32,0.07);}
+.hbtn.warn-btn:hover{background:rgba(255,176,32,0.13);}
+
+/* ── PANELS ──────────────────────────────────── */
+.panel{display:none;flex:1;overflow-y:auto;flex-direction:column;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;}
+.panel.active{display:flex;animation:panel-enter 0.22s ease forwards;}
+@keyframes panel-enter{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+/* ── CHAT PANEL ──────────────────────────────── */
+#panel-chat{padding:0;}
+#messages{
+  flex:1;display:flex;flex-direction:column;gap:20px;
+  padding:24px;max-width:860px;margin:0 auto;width:100%;
+}
+.msg{display:flex;gap:14px;}
+.msg.user{flex-direction:row-reverse;}
+.avatar{
+  width:28px;height:28px;border-radius:4px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:13px;margin-top:3px;
+}
+/* agent avatar uses mini mono-mark, inherits state from mark-* class */
+.avatar.agent{
+  background:var(--acc1-dim);border:0.5px solid var(--acc1-b);
+  flex-direction:column;gap:3px;align-items:center;justify-content:center;padding:5px;
+}
+.av-bar{height:2.5px;border-radius:1px;background:var(--acc1);position:relative;overflow:hidden;}
+.av-bar:nth-child(1){width:14px;}
+.av-bar:nth-child(2){width:10px;}
+.av-bar:nth-child(3){width:6px;}
+@keyframes av-scan{0%{transform:translateX(-120%);}100%{transform:translateX(240%);}}
+/* default: idle sweep */
+.av-bar::after{
+  content:'';position:absolute;inset:0;width:50%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.6) 50%,transparent);
+  animation:av-scan 2.8s linear infinite;border-radius:inherit;
+}
+.av-bar:nth-child(2)::after{animation-delay:0.6s;}
+.av-bar:nth-child(3)::after{animation-delay:1.2s;}
+/* thinking state on avatar */
+.av-thinking .av-bar{background:var(--acc1);}
+.av-thinking .av-bar::after{animation-duration:0.85s;}
+.av-thinking .av-bar:nth-child(2)::after{animation-delay:0.2s;}
+.av-thinking .av-bar:nth-child(3)::after{animation-delay:0.4s;}
+/* learning state on avatar */
+.av-learning .av-bar{background:var(--acc2);}
+.av-learning .av-bar::after{
+  background:linear-gradient(90deg,transparent,var(--acc2) 50%,transparent);
+  animation-duration:1.5s;
+}
+.avatar.user{background:var(--bg4);border:0.5px solid var(--border2);}
+.bubble{
+  background:var(--bg3);border:0.5px solid var(--border);
+  border-radius:6px 10px 10px 6px;padding:12px 16px;
+  line-height:1.65;white-space:pre-wrap;max-width:72%;
+  font-size:13px;color:var(--text);
+}
+.msg.user .bubble{background:var(--bg4);border-radius:10px 6px 6px 10px;}
+.tool-msg{align-self:flex-start;margin-left:42px;position:relative;}
+.tool-msg::before{content:'';position:absolute;left:-20px;top:0;bottom:0;width:1px;background:var(--border);}
+.tool-event{color:var(--text3);font-family:var(--mono);font-size:11px;display:flex;flex-direction:column;gap:3px;}
+.tool-name{color:var(--acc1);font-weight:600;}
+.tool-result{font-size:10px;}
+.chat-empty{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;opacity:0.3;margin-top:80px;text-align:center;
+}
+.chat-empty .ce-mark{display:flex;flex-direction:column;gap:6px;align-items:center;}
+.chat-empty .ce-bar{height:4px;border-radius:1px;background:var(--text3);}
+.chat-empty .ce-bar:nth-child(1){width:32px;}.chat-empty .ce-bar:nth-child(2){width:24px;}.chat-empty .ce-bar:nth-child(3){width:16px;}
+.chat-empty p{font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--text3);}
+/* typing bubble */
+.typing-bubble{
+  background:var(--bg3);border:0.5px solid var(--border);
+  border-radius:6px 10px 10px 6px;padding:12px 16px;
+  display:flex;gap:4px;align-items:center;
+}
+@keyframes tdot{0%,80%,100%{transform:translateY(0);opacity:0.35;}40%{transform:translateY(-4px);opacity:1;}}
+.tdot{width:4px;height:4px;border-radius:50%;background:var(--acc1);animation:tdot 1.1s ease-in-out infinite;}
+.tdot:nth-child(2){animation-delay:0.14s;}
+.tdot:nth-child(3){animation-delay:0.28s;}
+/* input */
+.input-wrapper{
+  width:100%;max-width:860px;margin:0 auto;
+  padding:0 24px calc(16px + var(--safe-bot));
+  background:linear-gradient(0deg,var(--bg) 70%,transparent 100%);
+  position:sticky;bottom:0;
+}
+.input-area{
+  padding:8px;border:0.5px solid var(--border2);
+  background:rgba(10,10,11,0.92);border-radius:10px;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 8px 32px rgba(0,0,0,0.5);
+  transition:border-color 0.15s;
+}
+.input-area:focus-within{border-color:var(--acc1-b);}
+.input-row{display:flex;gap:8px;align-items:flex-end;}
+textarea{
+  flex:1;background:transparent;border:none;color:var(--text);
+  padding:7px 8px;font-size:13px;resize:none;font-family:var(--font);
+  min-height:36px;max-height:180px;line-height:1.5;
+}
+textarea::placeholder{color:var(--text3);}
+#send-btn{
+  background:var(--acc1);color:var(--bg);padding:8px 16px;border-radius:6px;
+  font-weight:700;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;
+  border:none;cursor:pointer;font-family:var(--font);height:36px;flex-shrink:0;
+  transition:filter 0.15s,transform 0.1s;
+}
+#send-btn:hover{filter:brightness(1.15);}
+#send-btn:active{transform:scale(0.97);}
+#send-btn:disabled{background:var(--bg4);color:var(--text3);cursor:not-allowed;}
+.input-meta{display:flex;align-items:center;gap:8px;padding:0 4px 6px;}
+.model-chip{font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);font-family:var(--mono);display:flex;align-items:center;gap:4px;}
+.model-chip-dot{width:4px;height:4px;border-radius:50%;background:var(--acc2);}
+/* session tab bar */
+.session-tabs{
+  display:flex;align-items:center;gap:0;border-bottom:0.5px solid var(--border);
+  padding:0 24px;background:var(--bg2);flex-shrink:0;overflow-x:auto;
+}
+.session-tab{
+  font-size:10px;letter-spacing:0.06em;color:var(--text3);
+  padding:7px 14px;cursor:pointer;border-bottom:1.5px solid transparent;
+  white-space:nowrap;transition:color 0.12s,border-color 0.12s;user-select:none;
+  display:flex;align-items:center;gap:6px;
+}
+.session-tab.active{color:var(--text);border-bottom-color:var(--acc1);}
+.session-tab:hover:not(.active){color:var(--text2);}
+.session-tab-add{
+  font-size:14px;color:var(--text3);padding:4px 10px;cursor:pointer;
+  border-radius:2px;transition:color 0.12s,background 0.12s;
+  display:flex;align-items:center;margin-left:4px;
+}
+.session-tab-add:hover{color:var(--acc1);background:var(--acc1-dim);}
+.tab-dot{width:4px;height:4px;border-radius:50%;background:var(--text4);}
+.tab-dot.on{background:var(--acc2);}
+
+/* ── DMZ PANEL ───────────────────────────────── */
+#panel-dmz{gap:0;padding:0;}
+.dmz-inner{flex:1;display:flex;overflow:hidden;}
+.dmz-content{flex:1;overflow-y:auto;padding:17px 20px;display:flex;flex-direction:column;gap:14px;}
+.dmz-rpanel{width:196px;flex-shrink:0;border-left:0.5px solid var(--border);background:var(--bg2);display:flex;flex-direction:column;overflow-y:auto;}
+.dmz-tabs{border-bottom:0.5px solid var(--border);padding:0 20px;display:flex;background:var(--bg);flex-shrink:0;}
+.dmz-tab{
+  font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text2);
+  padding:8px 11px;cursor:pointer;border-bottom:1.5px solid transparent;
+  transition:color 0.15s,border-color 0.15s;user-select:none;
+}
+.dmz-tab.active{color:var(--acc1);border-bottom-color:var(--acc1);}
+.dmz-tab:hover:not(.active){color:var(--text);}
+.dmz-panel{display:none;}
+.dmz-panel.active{display:flex;flex-direction:column;gap:13px;}
+.sec-hdr{display:flex;align-items:baseline;justify-content:space-between;border-bottom:0.5px solid var(--border);padding-bottom:8px;}
+.sec-title{font-size:8px;letter-spacing:0.16em;text-transform:uppercase;color:var(--text3);font-weight:600;}
+.sec-act{font-size:8px;letter-spacing:0.1em;text-transform:uppercase;color:var(--acc1);opacity:0.7;cursor:pointer;}
+.sec-act:hover{opacity:1;}
+/* model cards */
+.model-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.mc{background:var(--bg4);border:0.5px solid var(--border);border-radius:3px;padding:12px;cursor:pointer;transition:border-color 0.15s;display:flex;flex-direction:column;gap:8px;}
+.mc:hover{border-color:var(--border2);}
+.mc.state-active{border-color:var(--acc1-b);}
+.mc.state-loaded{border-color:var(--acc2-b);}
+.mc.ghost{border-style:dashed;opacity:0.4;align-items:center;justify-content:center;min-height:88px;}
+.mc-top{display:flex;align-items:flex-start;justify-content:space-between;}
+.mc-name{font-size:11px;font-weight:600;letter-spacing:-0.02em;color:var(--text);}
+.mc-fam{font-size:8px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin-top:2px;}
+.mc-badge{font-size:8px;padding:2px 5px;border-radius:2px;letter-spacing:0.07em;text-transform:uppercase;}
+.mc-badge.active{background:var(--acc1-dim);color:var(--acc1);}
+.mc-badge.local{background:var(--acc2-dim);color:var(--acc2);}
+.mc-badge.proxy{background:rgba(255,176,32,0.1);color:var(--warn);}
+.mc-meta{display:flex;gap:10px;}
+.mc-stat{display:flex;flex-direction:column;gap:1px;}
+.mc-sv{font-size:10px;font-weight:700;color:var(--text);}
+.mc-sk{font-size:7px;text-transform:uppercase;letter-spacing:0.1em;color:var(--text3);}
+.mc-acts{display:flex;gap:4px;}
+.mc-btn{flex:1;font-size:8px;letter-spacing:0.09em;text-transform:uppercase;color:var(--text2);background:rgba(255,255,255,0.04);border:0.5px solid var(--border);border-radius:2px;padding:4px 0;text-align:center;cursor:pointer;transition:background 0.12s,color 0.12s;}
+.mc-btn:hover{background:rgba(255,255,255,0.07);color:var(--text);}
+.mc-btn.primary{background:var(--acc1-dim);color:var(--acc1);border-color:var(--acc1-b);}
+.mc-btn.primary:hover{filter:brightness(1.2);}
+/* proxy */
+.proxy-panel-card{background:var(--bg4);border:0.5px solid var(--border);border-radius:3px;padding:13px;display:flex;flex-direction:column;gap:10px;}
+.pr{display:flex;align-items:center;gap:10px;}
+.p-lbl{font-size:8px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text3);width:68px;flex-shrink:0;}
+.p-val{font-family:var(--mono);font-size:10px;color:var(--acc1);flex:1;}
+.p-input{flex:1;background:rgba(255,255,255,0.04);border:0.5px solid var(--border);border-radius:2px;padding:3px 7px;font-size:10px;font-family:var(--mono);color:var(--text);outline:none;}
+.p-input:focus{border-color:var(--acc1-b);}
+.tog-track{width:26px;height:13px;border-radius:7px;background:var(--acc1-dim);border:0.5px solid var(--acc1-b);position:relative;cursor:pointer;flex-shrink:0;transition:background 0.15s,border-color 0.15s;}
+.tog-thumb{width:9px;height:9px;border-radius:50%;background:var(--acc1);position:absolute;top:2px;right:2px;transition:right 0.15s,background 0.15s;}
+.tog-track.off{background:rgba(255,255,255,0.05);border-color:var(--border);}
+.tog-track.off .tog-thumb{right:14px;background:var(--text3);}
+.tog-lbl{font-size:9px;color:var(--text2);min-width:24px;}
+.pdiv{border:none;border-top:0.5px solid var(--border);}
+.proxy-status-bar{display:flex;align-items:center;gap:8px;padding:7px 9px;background:rgba(0,0,0,0.3);border-radius:2px;}
+.ps-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+.ps-text{font-size:9px;color:var(--text2);flex:1;font-family:var(--mono);}
+.ps-count{font-size:9px;font-family:var(--mono);color:var(--text3);}
+.ps-btn{font-size:8px;letter-spacing:0.1em;text-transform:uppercase;color:var(--acc1);cursor:pointer;padding:2px 7px;border:0.5px solid var(--acc1-b);border-radius:2px;background:var(--acc1-dim);}
+.ps-btn:hover{filter:brightness(1.2);}
+/* mcp */
+.mcp-list{display:flex;flex-direction:column;gap:5px;}
+.mcp-row{background:var(--bg4);border:0.5px solid var(--border);border-radius:3px;padding:8px 10px;display:flex;align-items:center;gap:9px;cursor:pointer;transition:border-color 0.12s;}
+.mcp-row:hover{border-color:var(--border2);}
+.mcp-row.conn{border-left:2px solid var(--acc2-b);}
+.mcp-row.scan{border-left:2px solid var(--acc1-b);}
+.mcp-row.fail{border-left:2px solid rgba(255,64,77,0.4);}
+.mcp-name{font-size:10px;font-weight:600;color:var(--text);flex:1;}
+.mcp-path{font-size:8px;color:var(--text3);font-family:var(--mono);}
+.mcp-st{font-size:8px;letter-spacing:0.1em;text-transform:uppercase;}
+.mcp-st.ok{color:var(--acc2);}.mcp-st.sc{color:var(--acc1);}.mcp-st.er{color:var(--err);}
+.scan-row{display:flex;align-items:center;gap:8px;padding:6px 8px;background:rgba(0,0,0,0.3);border-radius:2px;}
+.scan-bar{flex:1;height:2px;background:rgba(255,255,255,0.07);border-radius:1px;overflow:hidden;}
+.scan-fill{height:100%;width:0%;background:var(--acc1);border-radius:1px;transition:width 0.4s ease;}
+@keyframes scan-pulse{0%,100%{opacity:0.5;}50%{opacity:1;}}
+.scan-fill.running{animation:scan-pulse 0.8s ease-in-out infinite;}
+.scan-lbl{font-size:8px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);min-width:44px;text-align:right;}
+.scan-btn{font-size:8px;letter-spacing:0.1em;text-transform:uppercase;color:var(--acc1);cursor:pointer;padding:2px 7px;border:0.5px solid var(--acc1-b);border-radius:2px;background:var(--acc1-dim);}
+.scan-btn:hover{filter:brightness(1.2);}
+.log-con{background:#070709;border:0.5px solid var(--border);border-radius:3px;padding:8px 10px;font-family:var(--mono);font-size:9px;line-height:1.9;color:var(--text3);height:100px;overflow-y:auto;}
+.ll{display:flex;gap:7px;}
+.lt{color:rgba(255,255,255,0.12);flex-shrink:0;}
+.lok{color:var(--acc2);}.lin{color:var(--acc1);}.lwn{color:var(--warn);}.ler{color:var(--err);}
+/* pull */
+.pull-row{display:none;}
+.pull-row.open{display:flex;gap:6px;align-items:center;}
+.pull-input{flex:1;background:rgba(255,255,255,0.04);border:0.5px solid var(--border);border-radius:2px;padding:5px 8px;font-size:10px;font-family:var(--mono);color:var(--text);outline:none;}
+.pull-input:focus{border-color:var(--acc1-b);}
+.pull-input::placeholder{color:var(--text3);}
+.pull-btn{font-size:8px;letter-spacing:0.1em;text-transform:uppercase;background:var(--acc1-dim);color:var(--acc1);border:0.5px solid var(--acc1-b);border-radius:2px;padding:5px 10px;cursor:pointer;}
+.pull-btn:hover{filter:brightness(1.15);}
+/* right panel */
+.rp-sec{padding:12px 11px;border-bottom:0.5px solid var(--border);}
+.rp-lbl{font-size:7px;letter-spacing:0.18em;text-transform:uppercase;color:var(--text3);margin-bottom:8px;font-weight:600;}
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:2px 0;}
+.stat-k{font-size:9px;color:var(--text3);}
+.stat-v{font-size:9px;font-weight:700;color:var(--text);font-family:var(--mono);}
+.stat-v.g{color:var(--acc2);}.stat-v.c{color:var(--acc1);}.stat-v.w{color:var(--warn);}
+.vram-bar{height:2px;background:rgba(255,255,255,0.07);border-radius:1px;overflow:hidden;margin-top:3px;}
+.vram-fill{height:100%;width:61%;background:var(--warn);border-radius:1px;}
+.route-dia{display:flex;flex-direction:column;gap:3px;}
+.rn{display:flex;align-items:center;gap:5px;padding:4px 6px;background:var(--bg3);border-radius:2px;border:0.5px solid var(--border);}
+.rnd{width:4px;height:4px;border-radius:50%;flex-shrink:0;}
+.rnl{font-size:8px;color:var(--text2);flex:1;}.rnp{font-size:7px;font-family:var(--mono);color:var(--text3);}
+.rarr{font-size:8px;color:var(--text3);text-align:center;}
+.qbtns{display:flex;flex-direction:column;gap:4px;}
+.qb{font-size:8px;letter-spacing:0.09em;text-transform:uppercase;color:var(--text2);background:rgba(255,255,255,0.03);border:0.5px solid var(--border);border-radius:2px;padding:5px 8px;cursor:pointer;display:flex;align-items:center;gap:5px;transition:background 0.12s,color 0.12s;}
+.qb:hover{background:rgba(255,255,255,0.06);color:var(--text);}
+.qbd{width:4px;height:4px;border-radius:50%;flex-shrink:0;}
+/* memory / settings */
+#panel-memory,#panel-settings{padding:22px;gap:14px;}
+.card{background:var(--bg3);border:0.5px solid var(--border);border-radius:6px;padding:16px;}
+.card h3{font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:var(--text3);margin-bottom:10px;}
+.setting-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:0.5px solid var(--border);font-size:12px;}
+.setting-row:last-child{border-bottom:none;}
+.setting-val{color:var(--acc1);font-family:var(--mono);font-size:10px;background:var(--acc1-dim);padding:2px 7px;border-radius:2px;}
+.fact-item{font-size:11px;color:var(--text2);font-family:var(--mono);background:rgba(255,255,255,0.03);padding:7px 10px;border-radius:3px;border:0.5px solid var(--border);}
+/* statusbar */
+.app-statusbar{
+  background:var(--bg);border-top:0.5px solid var(--border);
+  padding:4px 20px calc(4px + var(--safe-bot));
+  display:flex;align-items:center;gap:16px;flex-shrink:0;
+}
+.sb-chip{display:flex;align-items:center;gap:4px;font-size:8px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);}
+.sb-chip-dot{width:4px;height:4px;border-radius:50%;}
+.sb-right{margin-left:auto;display:flex;gap:14px;align-items:center;}
+/* latency signal in statusbar */
+.latency-sig{display:flex;align-items:flex-end;gap:1.5px;height:10px;}
+.lat-bar{width:2.5px;border-radius:0.5px;background:var(--text4);transition:background 0.5s,height 0.5s;}
+
+/* ── LOOP PANEL ─────────────────────────────────── */
+#panel-loop{padding:0;}
+.loop-grid{
+  display:grid;grid-template-columns:1fr 360px;
+  height:100%;width:100%;min-height:0;
+}
+.loop-left{display:flex;flex-direction:column;min-width:0;min-height:0;border-right:0.5px solid var(--border);}
+.loop-right{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg2);}
+.loop-hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 18px;border-bottom:0.5px solid var(--border);background:var(--bg);
+}
+.loop-hdr-l{display:flex;align-items:center;gap:10px;}
+.loop-hdr-r{display:flex;align-items:center;gap:6px;}
+.loop-status-dot{
+  width:7px;height:7px;border-radius:50%;background:var(--text4);
+  transition:background 0.3s,box-shadow 0.3s;
+}
+.loop-status-dot.ok{background:var(--acc2);box-shadow:0 0 8px var(--acc2);}
+.loop-status-dot.run{background:var(--acc1);box-shadow:0 0 10px var(--acc1);animation:loop-pulse 1.2s ease-in-out infinite;}
+.loop-status-dot.err{background:var(--err);box-shadow:0 0 8px var(--err);}
+@keyframes loop-pulse{50%{opacity:0.45;}}
+.loop-title{font-size:12px;font-weight:600;letter-spacing:-0.01em;color:var(--text);}
+.loop-state-chip{
+  font-family:var(--mono);font-size:8px;letter-spacing:0.18em;text-transform:uppercase;
+  color:var(--text2);background:rgba(255,255,255,0.04);padding:3px 7px;border-radius:2px;
+  border:0.5px solid var(--border);
+}
+.loop-btn{
+  font-family:var(--font);font-size:10px;font-weight:500;letter-spacing:0.04em;
+  color:var(--text);background:rgba(255,255,255,0.05);border:0.5px solid var(--border);
+  border-radius:3px;padding:6px 11px;cursor:pointer;transition:background 0.12s,border-color 0.12s,color 0.12s;
+}
+.loop-btn:hover{background:rgba(255,255,255,0.09);border-color:var(--border2);}
+.loop-btn.ghost{color:var(--text2);}
+.loop-btn.primary{background:var(--acc1-dim);border-color:var(--acc1-b);color:var(--acc1);}
+.loop-btn.primary:hover{background:hsla(var(--h1),100%,50%,0.18);}
+.loop-btn.primary.running{background:var(--acc2-dim);border-color:var(--acc2-b);color:var(--acc2);}
+.loop-btn.small{padding:5px 9px;font-size:9px;}
+.loop-btn:disabled{opacity:0.4;cursor:not-allowed;}
+
+/* config */
+.loop-cfg{padding:12px 18px;border-bottom:0.5px solid var(--border);display:flex;flex-direction:column;gap:10px;}
+.cfg-row{display:flex;flex-direction:column;gap:4px;}
+.cfg-lbl{
+  font-size:8px;letter-spacing:0.14em;text-transform:uppercase;color:var(--text3);
+  display:flex;align-items:center;gap:6px;
+}
+.cfg-hint{font-size:8px;letter-spacing:0.05em;text-transform:none;color:var(--text4);font-family:var(--mono);}
+.cfg-val{font-family:var(--mono);color:var(--acc1);font-size:9px;letter-spacing:0;text-transform:none;margin-left:auto;}
+.cfg-input{
+  font-family:var(--mono);font-size:11px;color:var(--text);
+  background:var(--bg3);border:0.5px solid var(--border);border-radius:3px;
+  padding:7px 9px;resize:vertical;width:100%;line-height:1.4;
+}
+.cfg-input:focus{border-color:var(--acc1-b);background:var(--bg4);}
+.cfg-tpl{min-height:38px;}
+.cfg-vars{min-height:38px;}
+.cfg-provider-row{flex-direction:row;gap:10px;align-items:flex-end;flex-wrap:wrap;}
+.prov-block{display:flex;flex-direction:column;gap:4px;min-width:120px;}
+.prov-grow{flex:1;}
+.cfg-select{
+  font-family:var(--font);font-size:11px;padding:7px 9px;
+  background:var(--bg3);color:var(--text);border:0.5px solid var(--border);
+  border-radius:3px;cursor:pointer;
+}
+.cfg-select:focus{border-color:var(--acc1-b);}
+.cfg-knobs{flex-direction:row;gap:14px;flex-wrap:wrap;}
+.knob{flex:1;min-width:120px;display:flex;flex-direction:column;gap:5px;}
+.cfg-range{
+  -webkit-appearance:none;appearance:none;width:100%;height:3px;background:var(--bg4);
+  border-radius:2px;outline:none;cursor:pointer;
+}
+.cfg-range::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:11px;height:11px;border-radius:50%;
+  background:var(--acc1);border:1.5px solid var(--bg);cursor:pointer;
+}
+.cfg-range::-moz-range-thumb{
+  width:11px;height:11px;border-radius:50%;background:var(--acc1);
+  border:1.5px solid var(--bg);cursor:pointer;
+}
+
+/* meters */
+.loop-meters{
+  display:flex;gap:0;border-bottom:0.5px solid var(--border);background:var(--bg2);
+}
+.meter{
+  flex:1;padding:8px 12px;border-right:0.5px solid var(--border);
+  display:flex;flex-direction:column;gap:3px;
+}
+.meter:last-child{border-right:none;}
+.meter-lbl{font-size:8px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text3);}
+.meter-val{font-family:var(--mono);font-size:13px;color:var(--text);}
+
+/* log */
+.loop-log-hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 18px;border-bottom:0.5px solid var(--border);
+}
+.log-tabs{display:flex;gap:14px;}
+.log-tab{
+  font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:var(--text3);
+  cursor:pointer;padding:3px 0;border-bottom:1px solid transparent;transition:color 0.12s,border-color 0.12s;
+}
+.log-tab.active{color:var(--text);border-bottom-color:var(--acc1);}
+.log-legend{display:flex;align-items:center;gap:5px;}
+.lg-dot{width:7px;height:7px;border-radius:50%;}
+.lg-hi{background:hsl(var(--h2),60%,55%);}
+.lg-mid{background:hsl(45,70%,55%);}
+.lg-lo{background:hsl(8,75%,58%);}
+.lg-lbl{font-size:8px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin-right:4px;}
+
+.loop-log{
+  flex:1;overflow-y:auto;padding:14px 18px;min-height:0;
+  font-family:var(--mono);font-size:12px;line-height:1.7;
+}
+.loop-log.view-cards{font-family:var(--font);font-size:11px;line-height:1.5;}
+.log-empty{color:var(--text3);font-size:11px;font-family:var(--font);text-align:center;padding:40px 0;}
+.tok{
+  display:inline-block;padding:1px 3px;border-radius:2px;cursor:pointer;
+  border:0.5px solid transparent;transition:border-color 0.1s,background 0.1s;
+  white-space:pre-wrap;
+}
+.tok:hover{border-color:var(--text3);}
+.tok.selected{border-color:var(--acc1);background:var(--acc1-dim);}
+.tok.tok-newline{display:block;height:0;}
+.tok.tok-reasoning{opacity:0.55;font-style:italic;}
+.tok-rb{
+  display:block;padding:6px 0;border-bottom:0.5px dashed var(--border);
+  margin-bottom:4px;font-family:var(--font);font-size:9px;letter-spacing:0.1em;
+  text-transform:uppercase;color:var(--text3);
+}
+/* card view: each token its own row */
+.loop-log.view-cards .tok{display:flex;align-items:center;gap:8px;padding:4px 8px;margin:1px 0;border:0.5px solid var(--border);border-radius:3px;background:var(--bg3);}
+.loop-log.view-cards .tok-newline{display:flex;}
+.loop-log.view-cards .tok-text{font-family:var(--mono);font-size:11px;flex:1;}
+.loop-log.view-cards .tok-meta{font-family:var(--mono);font-size:9px;color:var(--text3);margin-left:auto;}
+
+/* right column */
+.loop-side-hdr{
+  font-size:9px;letter-spacing:0.14em;text-transform:uppercase;color:var(--text3);
+  padding:10px 16px;border-bottom:0.5px solid var(--border);background:var(--bg);
+}
+.tok-detail{
+  flex:1;overflow-y:auto;padding:14px 16px;min-height:0;
+}
+.td-empty{color:var(--text3);font-size:10px;text-align:center;padding:30px 10px;}
+
+/* mccandless card */
+.td-card{display:flex;flex-direction:column;gap:14px;}
+.td-head{display:flex;align-items:flex-start;gap:10px;}
+.td-tok-text{
+  font-family:var(--mono);font-size:18px;color:var(--text);
+  background:var(--bg3);border:0.5px solid var(--acc1-b);border-radius:3px;
+  padding:6px 10px;line-height:1;letter-spacing:0;white-space:pre;
+  min-width:0;word-break:break-all;
+}
+.td-meta-block{display:flex;flex-direction:column;gap:3px;font-family:var(--mono);font-size:9px;color:var(--text3);}
+.td-meta-block b{color:var(--text2);font-weight:normal;}
+.td-section{display:flex;flex-direction:column;gap:6px;}
+.td-section-lbl{font-size:8px;letter-spacing:0.16em;text-transform:uppercase;color:var(--text3);}
+/* alternative bars */
+.alt-row{
+  display:grid;grid-template-columns:90px 1fr 50px;align-items:center;gap:8px;
+  padding:3px 0;font-family:var(--mono);font-size:10px;
+}
+.alt-tok{color:var(--text);background:var(--bg3);padding:2px 6px;border-radius:2px;white-space:pre;overflow:hidden;text-overflow:ellipsis;border:0.5px solid var(--border);}
+.alt-row.is-chosen .alt-tok{border-color:var(--acc1-b);color:var(--acc1);}
+.alt-bar-wrap{height:6px;background:var(--bg3);border-radius:1px;overflow:hidden;position:relative;}
+.alt-bar{height:100%;background:linear-gradient(90deg,var(--acc2),var(--acc1));border-radius:1px;}
+.alt-row.is-chosen .alt-bar{background:linear-gradient(90deg,var(--acc1),var(--acc1));}
+.alt-prob{color:var(--text2);font-size:9px;text-align:right;}
+
+/* sparkline */
+.spark{width:100%;height:48px;background:var(--bg3);border:0.5px solid var(--border);border-radius:3px;display:block;}
+
+/* td actions */
+.td-actions{display:flex;gap:5px;flex-wrap:wrap;}
+.td-act{
+  font-family:var(--font);font-size:9px;letter-spacing:0.06em;
+  padding:5px 9px;border-radius:2px;cursor:pointer;border:0.5px solid var(--border);
+  background:rgba(255,255,255,0.03);color:var(--text2);transition:all 0.12s;
+}
+.td-act:hover{background:rgba(255,255,255,0.07);color:var(--text);}
+.td-act.inj{color:var(--acc1);border-color:var(--acc1-b);background:var(--acc1-dim);}
+.td-act.save{color:var(--acc2);border-color:var(--acc2-b);background:var(--acc2-dim);}
+.td-act.save.is-saved{background:hsla(var(--h2),100%,50%,0.22);}
+.td-act.reject{color:var(--err);border-color:rgba(255,64,77,0.3);background:rgba(255,64,77,0.08);}
+.td-act.reject.is-rejected{background:rgba(255,64,77,0.22);}
+
+/* injection queue */
+.inj-hdr{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.inj-modes{display:flex;gap:8px;}
+.inj-mode{display:flex;align-items:center;gap:3px;font-size:8px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text2);cursor:pointer;}
+.inj-mode input{accent-color:var(--acc1);width:9px;height:9px;cursor:pointer;}
+.inj-queue{
+  padding:10px 16px;display:flex;flex-direction:column;gap:5px;
+  border-bottom:0.5px solid var(--border);min-height:60px;max-height:200px;overflow-y:auto;
+}
+.inj-empty{color:var(--text3);font-size:10px;text-align:center;padding:14px 0;}
+.inj-chip{
+  display:flex;align-items:center;gap:6px;padding:6px 8px;
+  background:var(--bg3);border:0.5px solid var(--acc1-b);border-radius:3px;
+}
+.inj-chip-mode{
+  font-family:var(--mono);font-size:8px;letter-spacing:0.12em;text-transform:uppercase;
+  color:var(--acc1);padding:1px 5px;background:var(--acc1-dim);border-radius:2px;flex-shrink:0;
+}
+.inj-chip-text{
+  flex:1;font-family:var(--mono);font-size:11px;color:var(--text);
+  background:transparent;border:none;padding:0;outline:none;min-width:0;
+}
+.inj-chip-x{
+  cursor:pointer;color:var(--text3);font-size:14px;line-height:1;padding:0 3px;
+  background:none;border:none;
+}
+.inj-chip-x:hover{color:var(--err);}
+.inj-input-row{display:flex;gap:6px;padding:10px 16px;}
+.inj-input{flex:1;}
+</style>
+</head>
+<body>
+<div id="scanlines"></div>
+
+<!-- BOOT OVERLAY -->
+<div id="boot-overlay">
+  <div class="boot-logo">
+    <div class="boot-mark">
+      <div class="boot-bar"></div>
+      <div class="boot-bar"></div>
+      <div class="boot-bar"></div>
+    </div>
+    <div class="boot-wordmark">NTITY</div>
+    <div class="boot-sub">DMZ Gateway · v4.0</div>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+    <div class="boot-prog-wrap"><div class="boot-prog-fill" id="boot-fill"></div></div>
+    <div class="boot-status" id="boot-txt">Initializing runtime…</div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<aside id="sidebar">
+  <div class="brand-lockup">
+    <div class="mono-mark mark-idle" id="logo-mark">
+      <span class="mbar" id="bar1"></span>
+      <span class="mbar" id="bar2"></span>
+      <span class="mbar" id="bar3"></span>
+    </div>
+    <div class="brand-text-group">
+      <div class="brand-wordmark">NTITY <span class="brand-version">v4.0</span></div>
+      <div class="brand-module">DMZ Gateway</div>
+    </div>
+  </div>
+
+  <div class="sb-group">
+    <div class="sb-label">Core</div>
+    <div class="sb-item active" data-panel="chat" id="nav-chat">
+      <div class="sb-icon"><svg width="13" height="13" viewBox="0 0 12 12" fill="none"><path d="M10 1H2a1 1 0 00-1 1v6a1 1 0 001 1h1v2l3-2h4a1 1 0 001-1V2a1 1 0 00-1-1z" stroke="currentColor" stroke-width="1"/></svg></div>
+      Console
+    </div>
+    <div class="sb-item" data-panel="dmz" id="nav-dmz">
+      <div class="sb-icon"><svg width="13" height="13" viewBox="0 0 12 12" fill="none"><path d="M6 1L11 4V8L6 11L1 8V4L6 1Z" stroke="currentColor" stroke-width="1"/><circle cx="6" cy="6" r="1.5" fill="currentColor"/></svg></div>
+      DMZ Gateway
+      <span class="sb-badge cyan">Live</span>
+    </div>
+    <div class="sb-item" data-panel="memory" id="nav-memory">
+      <div class="sb-icon"><svg width="13" height="13" viewBox="0 0 12 12" fill="none"><rect x="1" y="3" width="10" height="6" rx="1" stroke="currentColor" stroke-width="1"/><path d="M4 3V2a2 2 0 014 0v1" stroke="currentColor" stroke-width="1"/></svg></div>
+      Knowledge Base
+    </div>
+    <div class="sb-item" data-panel="loop" id="nav-loop">
+      <div class="sb-icon"><svg width="13" height="13" viewBox="0 0 12 12" fill="none"><path d="M2 4a4 4 0 017-1.5M10 8a4 4 0 01-7 1.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/><path d="M9 1v3h-3M3 11V8h3" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      Loop
+      <span class="sb-badge" id="loop-nav-badge" style="display:none;">●</span>
+    </div>
+    <div class="sb-item" data-panel="settings" id="nav-settings">
+      <div class="sb-icon"><svg width="13" height="13" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="2" stroke="currentColor" stroke-width="1"/><path d="M6 1v1M6 10v1M1 6h1M10 6h1M2.6 2.6l.7.7M8.7 8.7l.7.7M2.6 9.4l.7-.7M8.7 3.3l.7-.7" stroke="currentColor" stroke-width="0.9" stroke-linecap="round"/></svg></div>
+      Control Panel
+    </div>
+  </div>
+
+  <div class="sb-group">
+    <div class="sb-label">Tools</div>
+    <div class="sb-item" id="tool-file-item" onclick="toggleTool('file',this)">
+      <div class="sb-icon"><svg width="13" height="13" viewBox="0 0 12 12" fill="none"><path d="M7 1H3a1 1 0 00-1 1v8a1 1 0 001 1h6a1 1 0 001-1V4L7 1z" stroke="currentColor" stroke-width="1"/><path d="M7 1v3h3" stroke="currentColor" stroke-width="1"/></svg></div>
+      File I/O
+      <div class="tool-dot" id="dot-file"></div>
+    </div>
+    <div class="sb-item" id="tool-shell-item" onclick="toggleTool('shell',this)">
+      <div class="sb-icon"><svg width="13" height="13" viewBox="0 0 12 12" fill="none"><path d="M2 4l3 2-3 2M7 8h3" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      Shell (WSL)
+      <div class="tool-dot" id="dot-shell"></div>
+    </div>
+    <div class="sb-item" style="opacity:0.3;pointer-events:none">
+      <div class="sb-icon"><svg width="13" height="13" viewBox="0 0 12 12" fill="none"><circle cx="5.5" cy="5.5" r="3.5" stroke="currentColor" stroke-width="1"/><path d="M8.5 8.5L11 11" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg></div>
+      Search
+      <div class="tool-dot"></div>
+    </div>
+  </div>
+
+  <div class="sb-footer">
+    <div class="user-badge">
+      <div class="user-avatar">🧑</div>
+      <div>
+        <div class="user-name">Local User</div>
+        <div class="user-sub">by TENSOR</div>
+      </div>
+    </div>
+    <div class="status-tag">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="status-text">INITIALIZING</span>
+    </div>
+    <!-- PAUSED CHIP — click to unpause -->
+    <div class="paused-chip" id="paused-chip" onclick="unpause()">
+      <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><rect x="2" y="2" width="2.5" height="6" rx="0.5" fill="currentColor"/><rect x="5.5" y="2" width="2.5" height="6" rx="0.5" fill="currentColor"/></svg>
+      Paused · Resume
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main>
+  <div class="title-bar">
+    <div class="title-bar-left">
+      <div class="panel-title" id="panel-title">Console</div>
+      <div class="panel-crumb" id="panel-crumb">ENTITY · Session ready</div>
+    </div>
+    <div class="title-bar-right">
+      <div class="mood-strip" id="mood-strip">
+        <div class="mood-presets" id="presets"></div>
+        <input type="range" class="mood-slider" id="hslider" min="0" max="359" value="191" step="1">
+        <div class="mood-name" id="moodName">Cyan</div>
+      </div>
+      <button class="mood-toggle-btn" id="moodToggle">
+        <span class="mt-arrow open" id="mt-arrow">▲</span>
+        <span>Mood</span>
+      </button>
+      <button class="hbtn warn-btn" id="pause-btn" onclick="togglePause()">Pause</button>
+      <button class="hbtn" onclick="showPanel('memory')">Export</button>
+      <button class="hbtn danger" onclick="clearConsole()">Clear</button>
+    </div>
+  </div>
+
+  <!-- CHAT PANEL -->
+  <div class="panel active" id="panel-chat">
+    <!-- Session Tabs -->
+    <div class="session-tabs" id="session-tabs">
+      <div class="session-tab active" data-session="0">
+        <div class="tab-dot on"></div>
+        Session 1
+      </div>
+      <div class="session-tab" data-session="1">
+        <div class="tab-dot"></div>
+        Session 2
+      </div>
+      <div class="session-tab-add" id="add-session" title="New session">+</div>
+    </div>
+    <div id="messages">
+      <div class="chat-empty" id="chat-empty">
+        <div class="ce-mark">
+          <div class="ce-bar"></div><div class="ce-bar"></div><div class="ce-bar"></div>
+        </div>
+        <p>ENTITY Console · Session ready</p>
+        <p style="font-size:9px;letter-spacing:0.04em;text-transform:none;opacity:0.6">Input command or message below</p>
+      </div>
+    </div>
+    <div class="input-wrapper">
+      <div class="input-area">
+        <div class="input-meta">
+          <div class="model-chip">
+            <div class="model-chip-dot" id="model-chip-dot"></div>
+            <span id="model-chip-name">qwen3-vl:8b</span>
+          </div>
+          <!-- signal meter -->
+          <div class="signal-meter" id="sig-meter" style="margin-left:auto" title="Ollama connection quality">
+            <div class="sig-bar" id="sb0"></div>
+            <div class="sig-bar" id="sb1"></div>
+            <div class="sig-bar" id="sb2"></div>
+            <div class="sig-bar" id="sb3"></div>
+          </div>
+          <div style="font-size:9px;color:var(--text3);font-family:var(--mono)" id="latency-chip">280ms</div>
+        </div>
+        <div class="input-row">
+          <textarea id="input" placeholder="Message ENTITY…" rows="1"
+            onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+          <button id="send-btn" onclick="sendMessage()">Invoke</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DMZ PANEL -->
+  <div class="panel" id="panel-dmz">
+    <div class="dmz-tabs">
+      <div class="dmz-tab active" data-dmz="models">Models</div>
+      <div class="dmz-tab" data-dmz="proxy">Proxy</div>
+      <div class="dmz-tab" data-dmz="mcp">MCP</div>
+      <div class="dmz-tab" data-dmz="logs">Logs</div>
+    </div>
+    <div class="dmz-inner">
+      <div class="dmz-content">
+        <!-- Models -->
+        <div class="dmz-panel active" id="dmz-models">
+          <div class="sec-hdr">
+            <span class="sec-title">Available Models</span>
+            <span class="sec-act" id="pull-toggle">+ Pull Model</span>
+          </div>
+          <div class="pull-row" id="pull-row">
+            <input class="pull-input" id="pull-input" placeholder="e.g. phi3:mini, gemma2:9b" type="text">
+            <div class="pull-btn" id="pull-btn">Pull</div>
+          </div>
+          <div class="model-grid">
+            <div class="mc state-active" data-model="qwen3-vl:8b">
+              <div class="mc-top"><div><div class="mc-name">qwen3-vl:8b</div><div class="mc-fam">Qwen · Vision Language</div></div><div class="mc-badge active">Active</div></div>
+              <div class="mc-meta"><div class="mc-stat"><div class="mc-sv">8B</div><div class="mc-sk">Params</div></div><div class="mc-stat"><div class="mc-sv">4.9G</div><div class="mc-sk">VRAM</div></div><div class="mc-stat"><div class="mc-sv">32k</div><div class="mc-sk">Ctx</div></div></div>
+              <div class="mc-acts"><div class="mc-btn primary unload-btn">Unload</div><div class="mc-btn via-proxy-btn">Via Proxy</div><div class="mc-btn">Info</div></div>
+            </div>
+            <div class="mc state-loaded" data-model="llama3.2:3b">
+              <div class="mc-top"><div><div class="mc-name">llama3.2:3b</div><div class="mc-fam">Meta · Language</div></div><div class="mc-badge local">Local</div></div>
+              <div class="mc-meta"><div class="mc-stat"><div class="mc-sv">3B</div><div class="mc-sk">Params</div></div><div class="mc-stat"><div class="mc-sv">2.1G</div><div class="mc-sk">VRAM</div></div><div class="mc-stat"><div class="mc-sv">128k</div><div class="mc-sk">Ctx</div></div></div>
+              <div class="mc-acts"><div class="mc-btn primary load-btn">Load Direct</div><div class="mc-btn via-proxy-btn">Via Proxy</div><div class="mc-btn">Info</div></div>
+            </div>
+            <div class="mc" data-model="mistral:7b-instruct">
+              <div class="mc-top"><div><div class="mc-name">mistral:7b-instruct</div><div class="mc-fam">Mistral AI · Instruct</div></div><div class="mc-badge proxy">Proxy</div></div>
+              <div class="mc-meta"><div class="mc-stat"><div class="mc-sv">7B</div><div class="mc-sk">Params</div></div><div class="mc-stat"><div class="mc-sv">4.1G</div><div class="mc-sk">VRAM</div></div><div class="mc-stat"><div class="mc-sv">32k</div><div class="mc-sk">Ctx</div></div></div>
+              <div class="mc-acts"><div class="mc-btn primary load-btn">Load Direct</div><div class="mc-btn via-proxy-btn">Route :8765</div><div class="mc-btn">Info</div></div>
+            </div>
+            <div class="mc" data-model="opencode:online" data-endpoint="http://127.0.0.1:8080/v1/chat/completions">
+              <div class="mc-top"><div><div class="mc-name">opencode</div><div class="mc-fam">Online Models</div></div><div class="mc-badge" id="opencode-badge">Available</div></div>
+              <div class="mc-meta"><div class="mc-stat"><div class="mc-sv">—</div><div class="mc-sk">Provider</div></div><div class="mc-stat"><div class="mc-sv">8080</div><div class="mc-sk">Port</div></div><div class="mc-stat"><div class="mc-sv">128k</div><div class="mc-sk">Ctx</div></div></div>
+              <div class="mc-acts"><div class="mc-btn primary load-btn" id="opencode-load-btn">Connect</div><div class="mc-btn via-proxy-btn">Via Proxy</div><div class="mc-btn">Info</div></div>
+            </div>
+            <div class="mc ghost">
+              <div style="text-align:center">
+                <div style="font-size:16px;color:var(--text3);margin-bottom:4px">+</div>
+                <div style="font-size:8px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text3)">Pull from Ollama</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Proxy -->
+        <div class="dmz-panel" id="dmz-proxy">
+          <div class="sec-hdr"><span class="sec-title">Proxy Configuration</span></div>
+          <div class="proxy-status-bar">
+            <div class="ps-dot" id="psd" style="background:var(--acc2)"></div>
+            <div class="ps-text" id="ps-text">Proxy running — localhost:8765</div>
+            <div class="ps-count" id="ps-count">0 req</div>
+            <div class="ps-btn" id="restart-btn">Restart</div>
+          </div>
+          <div class="proxy-panel-card">
+            <div class="pr"><div class="p-lbl">Endpoint</div><input class="p-input" id="ep-input" value="localhost:8765/v1"></div>
+            <div class="pr"><div class="p-lbl">Ollama Target</div><input class="p-input" value="localhost:11434"></div>
+            <hr class="pdiv">
+            <div class="pr"><div class="p-lbl">Proxy Active</div><div style="flex:1"></div><div class="tog-track" id="tog-proxy"><div class="tog-thumb"></div></div><div class="tog-lbl" id="tog-proxy-lbl">On</div></div>
+            <div class="pr"><div class="p-lbl">WSL Bridge</div><div class="p-val">Ubuntu 22.04</div><div class="tog-track" id="tog-wsl"><div class="tog-thumb"></div></div><div class="tog-lbl" id="tog-wsl-lbl">On</div></div>
+            <div class="pr"><div class="p-lbl">CORS Pass</div><div class="p-val">* dev</div><div class="tog-track off" id="tog-cors"><div class="tog-thumb"></div></div><div class="tog-lbl" id="tog-cors-lbl" style="color:var(--text3)">Lock</div></div>
+            <div class="pr"><div class="p-lbl">Stream Mode</div><div style="flex:1"></div><div class="tog-track" id="tog-stream"><div class="tog-thumb"></div></div><div class="tog-lbl" id="tog-stream-lbl">SSE</div></div>
+          </div>
+        </div>
+        <!-- MCP -->
+        <div class="dmz-panel" id="dmz-mcp">
+          <div class="sec-hdr"><span class="sec-title">MCP Servers</span><span class="sec-act" id="scan-trigger-hdr">Scan Network</span></div>
+          <div class="scan-row">
+            <div class="scan-bar"><div class="scan-fill" id="scan-fill"></div></div>
+            <div class="scan-lbl" id="scan-lbl">Idle</div>
+            <div class="scan-btn" id="scan-btn">Scan</div>
+          </div>
+          <div class="mcp-list">
+            <div class="mcp-row conn"><div style="flex:1"><div class="mcp-name">filesystem</div><div class="mcp-path">~/.openclaw/workspace/AIMengine</div></div><div class="mcp-st ok">Connected</div></div>
+            <div class="mcp-row conn"><div style="flex:1"><div class="mcp-name">ollama-bridge</div><div class="mcp-path">localhost:11434 → stdio</div></div><div class="mcp-st ok">Connected</div></div>
+            <div class="mcp-row scan" id="mcp-shell-row"><div style="flex:1"><div class="mcp-name">shell-executor</div><div class="mcp-path">wsl://ubuntu-22.04</div></div><div class="mcp-st sc" id="mcp-shell-st">Scanning</div></div>
+            <div class="mcp-row fail"><div style="flex:1"><div class="mcp-name">web-search</div><div class="mcp-path">serpapi — missing API key</div></div><div class="mcp-st er">Error</div></div>
+          </div>
+        </div>
+        <!-- Logs -->
+        <div class="dmz-panel" id="dmz-logs">
+          <div class="sec-hdr"><span class="sec-title">Console</span><span class="sec-act" id="clear-dmz-log">Clear</span></div>
+          <div class="log-con" id="dmz-log">
+            <div class="ll"><span class="lt">09:14:02</span><span class="lok">✓</span><span>Proxy started — port 8765</span></div>
+            <div class="ll"><span class="lt">09:14:03</span><span class="lin">→</span><span>Ollama ping OK (11434)</span></div>
+            <div class="ll"><span class="lt">09:14:04</span><span class="lok">✓</span><span>Model loaded: qwen3-vl:8b</span></div>
+            <div class="ll"><span class="lt">09:14:08</span><span class="lin">→</span><span>MCP scan initiated</span></div>
+            <div class="ll"><span class="lt">09:14:09</span><span class="lwn">!</span><span>web-search: missing SERPAPI_KEY</span></div>
+            <div class="ll"><span class="lt">09:14:10</span><span class="lok">✓</span><span>filesystem MCP connected</span></div>
+          </div>
+        </div>
+      </div>
+      <!-- DMZ Right Panel -->
+      <div class="dmz-rpanel">
+        <div class="rp-sec">
+          <div class="rp-lbl">System Stats</div>
+          <div class="stat-row"><span class="stat-k">VRAM</span><span class="stat-v w">4.9/8G</span></div>
+          <div class="vram-bar"><div class="vram-fill"></div></div>
+          <div style="margin-top:6px">
+            <div class="stat-row"><span class="stat-k">RAM</span><span class="stat-v">6.2/32G</span></div>
+            <div class="stat-row"><span class="stat-k">Req/min</span><span class="stat-v c" id="req-rate">12</span></div>
+            <div class="stat-row"><span class="stat-k">Uptime</span><span class="stat-v g" id="uptime-v">2h 14m</span></div>
+            <div class="stat-row"><span class="stat-k">Latency</span><span class="stat-v g" id="latency-v">280ms</span></div>
+          </div>
+        </div>
+        <div class="rp-sec">
+          <div class="rp-lbl">Active Route</div>
+          <div class="route-dia">
+            <div class="rn"><div class="rnd" id="rnd1"></div><div class="rnl">Canvas</div><div class="rnp">:3000</div></div>
+            <div class="rarr">↓</div>
+            <div class="rn"><div class="rnd" style="background:var(--warn)"></div><div class="rnl">FastAPI Proxy</div><div class="rnp">:8765</div></div>
+            <div class="rarr">↓</div>
+            <div class="rn"><div class="rnd" id="rnd2"></div><div class="rnl">Ollama</div><div class="rnp">:11434</div></div>
+          </div>
+        </div>
+        <div class="rp-sec">
+          <div class="rp-lbl">Quick Actions</div>
+          <div class="qbtns">
+            <div class="qb" id="qa-restart"><div class="qbd" id="qbd1"></div>Restart Proxy</div>
+            <div class="qb" id="qa-scan"><div class="qbd" style="background:var(--warn)"></div>Re-scan MCP</div>
+            <div class="qb" id="qa-feedback"><div class="qbd" id="qbd-fb"></div>Run Feedback Loop</div>
+            <div class="qb"><div class="qbd" style="background:var(--text3)"></div>Export Config</div>
+            <div class="qb" id="qa-kill"><div class="qbd" style="background:var(--err)"></div>Kill Runtime</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MEMORY PANEL -->
+  <div class="panel" id="panel-memory">
+    <div class="card">
+      <h3>Remembered facts</h3>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div class="fact-item">User preferred language set to English</div>
+        <div class="fact-item">User is an independent developer — AI tooling, agent infra, generative media</div>
+        <div class="fact-item">Active project: AiM S4 DMZ Command v4.0</div>
+        <div class="fact-item">Stack: FastAPI proxy :8765, Ollama WSL Ubuntu 22.04, qwen3-vl:8b</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS PANEL -->
+  <div class="panel" id="panel-settings">
+    <div class="card">
+      <h3>Backend Parameters</h3>
+      <div class="setting-row"><span>Provisioner</span><span class="setting-val">ollama</span></div>
+      <div class="setting-row"><span>Model</span><span class="setting-val" id="settings-model">qwen3-vl:8b</span></div>
+      <div class="setting-row"><span>Proxy Port</span><span class="setting-val">:8765</span></div>
+      <div class="setting-row"><span>Runtime</span><span class="setting-val">TENSOR Core v1.2</span></div>
+      <div class="setting-row"><span>WSL Target</span><span class="setting-val">Ubuntu 22.04</span></div>
+    </div>
+    <div class="card">
+      <h3>MCP Config</h3>
+      <div class="setting-row"><span>filesystem</span><span class="setting-val" style="color:var(--acc2);background:var(--acc2-dim)">connected</span></div>
+      <div class="setting-row"><span>ollama-bridge</span><span class="setting-val" style="color:var(--acc2);background:var(--acc2-dim)">connected</span></div>
+      <div class="setting-row"><span>shell-executor</span><span class="setting-val" style="color:var(--warn);background:rgba(255,176,32,0.1)">scanning</span></div>
+      <div class="setting-row"><span>web-search</span><span class="setting-val" style="color:var(--err);background:rgba(255,64,77,0.08)">error</span></div>
+    </div>
+  </div>
+
+  <!-- LOOP PANEL -->
+  <div class="panel" id="panel-loop">
+    <div class="loop-grid">
+      <!-- left column: controls + token log -->
+      <div class="loop-left">
+        <div class="loop-hdr">
+          <div class="loop-hdr-l">
+            <div class="loop-status-dot" id="loop-status-dot"></div>
+            <div class="loop-title">Background Loop</div>
+            <div class="loop-state-chip" id="loop-state-chip">idle</div>
+          </div>
+          <div class="loop-hdr-r">
+            <button class="loop-btn" id="loop-export-btn" title="Export saved samples as JSONL">Export JSONL</button>
+            <button class="loop-btn ghost" id="loop-clear-btn" title="Clear current token log">Clear log</button>
+            <button class="loop-btn primary" id="loop-run-btn">▶ Run</button>
+          </div>
+        </div>
+
+        <div class="loop-cfg">
+          <div class="cfg-row cfg-provider-row">
+            <div class="prov-block">
+              <label class="cfg-lbl">Provider</label>
+              <select id="loop-provider" class="cfg-input cfg-select">
+                <option value="llama-server">llama-server (local Gemma)</option>
+                <option value="opencode">opencode (sst/opencode)</option>
+              </select>
+            </div>
+            <div class="prov-block prov-grow">
+              <label class="cfg-lbl">Endpoint <span class="cfg-hint" id="prov-url-hint">http://127.0.0.1:8081</span></label>
+              <input id="loop-baseurl" class="cfg-input" placeholder="http://127.0.0.1:8081">
+            </div>
+            <div class="prov-block prov-grow">
+              <label class="cfg-lbl">Model <span class="cfg-hint" id="prov-model-hint">model alias (e.g. gemma)</span></label>
+              <input id="loop-modelspec" class="cfg-input" placeholder="gemma">
+            </div>
+            <div class="prov-block">
+              <label class="cfg-lbl">&nbsp;</label>
+              <button class="loop-btn small" id="loop-health-btn" type="button">Test</button>
+            </div>
+          </div>
+          <div class="cfg-row">
+            <label class="cfg-lbl">Prompt template</label>
+            <textarea id="loop-tpl" class="cfg-input cfg-tpl" rows="2" placeholder="Tell me a fact about {{topic}}.">Tell me a short fact about {{topic}}.</textarea>
+          </div>
+          <div class="cfg-row">
+            <label class="cfg-lbl">Variables <span class="cfg-hint">name=val,val,val · one per line</span></label>
+            <textarea id="loop-vars" class="cfg-input cfg-vars" rows="2" placeholder="topic=the moon,octopuses,linear algebra">topic=the moon,octopuses,linear algebra</textarea>
+          </div>
+          <div class="cfg-row cfg-knobs">
+            <div class="knob">
+              <label class="cfg-lbl">Batch size <span class="cfg-val" id="loop-bs-v">4</span></label>
+              <input id="loop-bs" type="range" min="1" max="16" step="1" value="4" class="cfg-range">
+            </div>
+            <div class="knob">
+              <label class="cfg-lbl">Max tokens <span class="cfg-val" id="loop-mt-v">256</span></label>
+              <input id="loop-mt" type="range" min="64" max="1024" step="64" value="256" class="cfg-range">
+            </div>
+            <div class="knob">
+              <label class="cfg-lbl">Temp <span class="cfg-val" id="loop-tp-v">0.70</span></label>
+              <input id="loop-tp" type="range" min="0" max="150" step="5" value="70" class="cfg-range">
+            </div>
+            <div class="knob">
+              <label class="cfg-lbl">Idle ms <span class="cfg-val" id="loop-iv-v">0</span></label>
+              <input id="loop-iv" type="range" min="0" max="10000" step="500" value="0" class="cfg-range">
+            </div>
+          </div>
+        </div>
+
+        <div class="loop-meters">
+          <div class="meter"><span class="meter-lbl">Batch</span><span class="meter-val" id="loop-m-batch">0</span></div>
+          <div class="meter"><span class="meter-lbl">Rollout</span><span class="meter-val" id="loop-m-roll">0/0</span></div>
+          <div class="meter"><span class="meter-lbl">Tokens</span><span class="meter-val" id="loop-m-tok">0</span></div>
+          <div class="meter"><span class="meter-lbl">Saved</span><span class="meter-val" id="loop-m-saved">0</span></div>
+          <div class="meter"><span class="meter-lbl">Avg logprob</span><span class="meter-val" id="loop-m-lp">—</span></div>
+          <div class="meter"><span class="meter-lbl">tok/s</span><span class="meter-val" id="loop-m-tps">—</span></div>
+        </div>
+
+        <div class="loop-log-hdr">
+          <div class="log-tabs">
+            <div class="log-tab active" data-logview="stream">Stream</div>
+            <div class="log-tab" data-logview="cards">Cards</div>
+          </div>
+          <div class="log-legend">
+            <span class="lg-dot lg-hi"></span><span class="lg-lbl">high</span>
+            <span class="lg-dot lg-mid"></span><span class="lg-lbl">mid</span>
+            <span class="lg-dot lg-lo"></span><span class="lg-lbl">low</span>
+            <span class="lg-lbl" style="margin-left:10px;color:var(--text3);">logprob</span>
+          </div>
+        </div>
+
+        <div class="loop-log" id="loop-log">
+          <div class="log-empty">No tokens yet — start a batch to populate the log.</div>
+        </div>
+      </div>
+
+      <!-- right column: detail card + injection queue -->
+      <div class="loop-right">
+        <div class="loop-side-hdr">Token detail</div>
+        <div class="tok-detail" id="tok-detail">
+          <div class="td-empty">Click a token in the log to inspect.</div>
+        </div>
+
+        <div class="loop-side-hdr inj-hdr">
+          Injection queue
+          <div class="inj-modes">
+            <label class="inj-mode"><input type="radio" name="inj-mode" value="preface" checked> Preface</label>
+            <label class="inj-mode"><input type="radio" name="inj-mode" value="splice"> Splice</label>
+            <label class="inj-mode"><input type="radio" name="inj-mode" value="interrupt"> Interrupt</label>
+          </div>
+        </div>
+        <div class="inj-queue" id="inj-queue">
+          <div class="inj-empty">No injections queued.</div>
+        </div>
+        <div class="inj-input-row">
+          <input id="inj-input" class="cfg-input inj-input" placeholder="Type an injection and press Enter…">
+          <button class="loop-btn small" id="inj-apply-now">Apply now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATUSBAR -->
+  <div class="app-statusbar">
+    <div class="sb-chip"><div class="sb-chip-dot" id="sb-ollama"></div>Ollama :11434</div>
+    <div class="sb-chip"><div class="sb-chip-dot" id="sb-proxy"></div><span id="sb-proxy-lbl">Proxy :8765</span></div>
+    <div class="sb-chip"><div class="sb-chip-dot" style="background:var(--warn)"></div>MCP 3/4</div>
+    <div class="sb-right">
+      <!-- latency signal meter in statusbar -->
+      <div class="latency-sig" id="lat-sig">
+        <div class="lat-bar" style="height:3px" id="lb0"></div>
+        <div class="lat-bar" style="height:5px" id="lb1"></div>
+        <div class="lat-bar" style="height:7px" id="lb2"></div>
+        <div class="lat-bar" style="height:9px" id="lb3"></div>
+      </div>
+      <div class="sb-chip" id="sb-lat">280ms</div>
+      <div class="sb-chip" style="color:var(--acc2)" id="sb-model">qwen3-vl:8b — Active</div>
+      <div class="sb-chip">v4.0.0-dmz</div>
+    </div>
+  </div>
+</main>
+
+<script>
+/* ══════════════════════════════════════════════
+   COLOUR SYSTEM
+══════════════════════════════════════════════ */
+const root = document.documentElement;
+const moods = [
+  {name:'Cyan',h1:191,h2:153},{name:'Violet',h1:260,h2:190},
+  {name:'Magenta',h1:300,h2:330},{name:'Ember',h1:24,h2:48},
+  {name:'Jade',h1:155,h2:120},{name:'Ice',h1:210,h2:180},
+  {name:'Gold',h1:46,h2:160},{name:'Rose',h1:340,h2:280},
+];
+function hsl(h,s,l){return `hsl(${h},${s}%,${l}%)`;}
+function comp(h){return(h+145)%360;}
+function labelFor(h){
+  if(h>=170&&h<=210)return'Cyan';if(h>=130&&h<170)return'Jade';
+  if(h>=210&&h<255)return'Ice';if(h>=255&&h<285)return'Violet';
+  if(h>=285&&h<320)return'Magenta';if(h>=320||h<10)return'Rose';
+  if(h>=10&&h<40)return'Ember';if(h>=40&&h<75)return'Gold';return'Lime';
+}
+function applyHue(h1,name){
+  const h2=comp(h1);
+  root.style.setProperty('--h1',h1);
+  root.style.setProperty('--h2',h2);
+  document.getElementById('moodName').style.color=hsl(h1,100,55);
+  document.getElementById('moodName').textContent=name||labelFor(h1);
+  setEl('rnd1','background',hsl(h1,100,55));
+  setEl('rnd2','background',hsl(h2,100,52));
+  setEl('qbd1','background',hsl(h2,100,52));
+  setEl('qbd-fb','background',hsl(h1,100,52));
+  setEl('model-chip-dot','background',hsl(h2,100,50));
+  setEl('sb-ollama','background',hsl(h2,100,52));
+  setEl('sb-proxy','background',hsl(h1,100,52));
+}
+function setEl(id,prop,val){const e=document.getElementById(id);if(e)e.style[prop]=val;}
+
+const presetsEl=document.getElementById('presets');
+moods.forEach((m,i)=>{
+  const d=document.createElement('div');
+  d.className='mood-dot'+(i===0?' sel':'');
+  d.style.background=hsl(m.h1,100,52);
+  d.title=m.name;
+  d.addEventListener('click',()=>{
+    document.querySelectorAll('.mood-dot').forEach(x=>x.classList.remove('sel'));
+    d.classList.add('sel');
+    document.getElementById('hslider').value=m.h1;
+    applyHue(m.h1,m.name);
+  });
+  presetsEl.appendChild(d);
+});
+document.getElementById('hslider').addEventListener('input',function(){
+  document.querySelectorAll('.mood-dot').forEach(x=>x.classList.remove('sel'));
+  applyHue(parseInt(this.value),null);
+});
+applyHue(191,'Cyan');
+
+let moodOpen=true;
+document.getElementById('moodToggle').addEventListener('click',()=>{
+  moodOpen=!moodOpen;
+  document.getElementById('mood-strip').classList.toggle('collapsed',!moodOpen);
+  document.getElementById('mt-arrow').classList.toggle('open',moodOpen);
+});
+
+/* ══════════════════════════════════════════════
+   MONOGRAM STATE MACHINE
+   States: idle | thinking | learning | error | paused | warmup
+══════════════════════════════════════════════ */
+const mark = document.getElementById('logo-mark');
+const MARK_STATES = ['mark-idle','mark-thinking','mark-learning','mark-error','mark-paused','mark-warmup'];
+let currentMarkState = 'mark-idle';
+let warmupTimer = null;
+
+function setMarkState(state) {
+  if(warmupTimer){ clearTimeout(warmupTimer); warmupTimer=null; }
+  mark.classList.remove(...MARK_STATES);
+  mark.classList.add('mark-'+state);
+  currentMarkState = 'mark-'+state;
+}
+
+function warmupToIdle() {
+  /* called when unpausing — warmup for 2.4s then settle to idle */
+  setMarkState('warmup');
+  warmupTimer = setTimeout(()=>{ setMarkState('idle'); warmupTimer=null; }, 2400);
+}
+
+/* ══════════════════════════════════════════════
+   PAUSE / UNPAUSE
+══════════════════════════════════════════════ */
+let paused = false;
+const pauseBtn = document.getElementById('pause-btn');
+const pausedChip = document.getElementById('paused-chip');
+
+function togglePause(){
+  if(paused){ unpause(); } else { doPause(); }
+}
+function doPause(){
+  paused=true;
+  pauseBtn.textContent='Resume';
+  pauseBtn.classList.remove('warn-btn');
+  pauseBtn.classList.add('danger');  /* red when paused to invite resume */
+  pausedChip.classList.add('visible');
+  setMarkState('paused');
+  dmzLog('lwn','!','System paused by user');
+  /* dim status dot */
+  document.getElementById('status-dot').style.background='rgba(255,255,255,0.15)';
+  document.getElementById('status-dot').style.animation='none';
+}
+function unpause(){
+  paused=false;
+  pauseBtn.textContent='Pause';
+  pauseBtn.classList.add('warn-btn');
+  pauseBtn.classList.remove('danger');
+  pausedChip.classList.remove('visible');
+  /* warm-up the mark */
+  warmupToIdle();
+  dmzLog('lok','✓','System resumed — warming up…');
+  /* restore status dot after warmup */
+  setTimeout(()=>{
+    document.getElementById('status-dot').className='status-dot on';
+    document.getElementById('status-dot').style='';
+  },2400);
+}
+
+/* ══════════════════════════════════════════════
+   BOOT SEQUENCE
+══════════════════════════════════════════════ */
+const bootSteps=[
+  {pct:15,txt:'Loading runtime environment…'},
+  {pct:32,txt:'Connecting to Ollama :11434…'},
+  {pct:50,txt:'Spawning FastAPI proxy :8765…'},
+  {pct:68,txt:'Scanning MCP servers…'},
+  {pct:84,txt:'Initializing DMZ Gateway…'},
+  {pct:100,txt:'System ready.'},
+];
+let bi=0;
+function bootStep(){
+  if(bi>=bootSteps.length){bootDone();return;}
+  const s=bootSteps[bi++];
+  document.getElementById('boot-fill').style.width=s.pct+'%';
+  document.getElementById('boot-txt').textContent=s.txt;
+  setTimeout(bootStep,bi<bootSteps.length?340:500);
+}
+function bootDone(){
+  setTimeout(()=>{
+    document.getElementById('boot-overlay').classList.add('done');
+    document.getElementById('status-dot').className='status-dot on';
+    document.getElementById('status-text').textContent='CONNECTED · SECURE';
+    /* mark exits boot → warmup → idle */
+    warmupToIdle();
+  },600);
+}
+setTimeout(bootStep,1400);
+
+/* ══════════════════════════════════════════════
+   PANEL ROUTING
+══════════════════════════════════════════════ */
+const panelMeta={
+  chat:{title:'Console',crumb:'ENTITY · Session ready'},
+  dmz:{title:'DMZ Gateway',crumb:'AiM S4 · v4.0'},
+  memory:{title:'Knowledge Base',crumb:'Memory system'},
+  loop:{title:'Background Loop',crumb:'Rollout · Inject · Capture'},
+  settings:{title:'Control Panel',crumb:'System configuration'},
+};
+function showPanel(name){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.sb-item[data-panel]').forEach(s=>s.classList.remove('active'));
+  const p=document.getElementById('panel-'+name);if(p)p.classList.add('active');
+  const nav=document.getElementById('nav-'+name);if(nav)nav.classList.add('active');
+  const meta=panelMeta[name]||{title:name,crumb:''};
+  document.getElementById('panel-title').textContent=meta.title;
+  document.getElementById('panel-crumb').textContent=meta.crumb;
+}
+document.querySelectorAll('.sb-item[data-panel]').forEach(el=>{
+  el.addEventListener('click',()=>showPanel(el.dataset.panel));
+});
+
+/* ── DMZ TABS ── */
+document.querySelectorAll('.dmz-tab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    document.querySelectorAll('.dmz-tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.dmz-panel').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    const t=document.getElementById('dmz-'+tab.dataset.dmz);
+    if(t)t.classList.add('active');
+  });
+});
+
+/* ══════════════════════════════════════════════
+   DMZ LOG
+══════════════════════════════════════════════ */
+function dmzLog(cls,sym,msg){
+  const log=document.getElementById('dmz-log');
+  const ts=new Date().toTimeString().slice(0,8);
+  const d=document.createElement('div');d.className='ll';
+  d.innerHTML=`<span class="lt">${ts}</span><span class="${cls}">${sym}</span><span>${msg}</span>`;
+  log.appendChild(d);log.scrollTop=log.scrollHeight;
+}
+document.getElementById('clear-dmz-log').addEventListener('click',()=>{document.getElementById('dmz-log').innerHTML='';});
+
+/* ══════════════════════════════════════════════
+   PROXY TOGGLES
+══════════════════════════════════════════════ */
+let proxyOn=true,reqCount=0;
+function setToggle(id,on,lblId,lblOn,lblOff){
+  document.getElementById(id).classList.toggle('off',!on);
+  if(lblId)document.getElementById(lblId).textContent=on?lblOn:lblOff;
+}
+document.getElementById('tog-proxy').addEventListener('click',()=>{
+  proxyOn=!proxyOn;
+  setToggle('tog-proxy',proxyOn,'tog-proxy-lbl','On','Off');
+  document.getElementById('psd').style.background=proxyOn?'var(--acc2)':'var(--err)';
+  document.getElementById('ps-text').textContent=proxyOn?'Proxy running — localhost:8765':'Proxy stopped';
+  document.getElementById('sb-proxy-lbl').textContent=proxyOn?'Proxy :8765':'Proxy OFF';
+  dmzLog(proxyOn?'lok':'ler',proxyOn?'✓':'✗',proxyOn?'Proxy started :8765':'Proxy stopped');
+});
+document.getElementById('tog-wsl').addEventListener('click',()=>{
+  const on=document.getElementById('tog-wsl').classList.contains('off');
+  setToggle('tog-wsl',on,'tog-wsl-lbl','On','Off');
+  dmzLog(on?'lok':'lwn',on?'✓':'!',`WSL bridge ${on?'enabled':'disabled'}`);
+});
+document.getElementById('tog-cors').addEventListener('click',()=>{
+  const on=document.getElementById('tog-cors').classList.contains('off');
+  setToggle('tog-cors',on,'tog-cors-lbl','Locked','Open');
+  dmzLog('lin','→',`CORS ${on?'locked':'open'}`);
+});
+document.getElementById('tog-stream').addEventListener('click',()=>{
+  const on=document.getElementById('tog-stream').classList.contains('off');
+  setToggle('tog-stream',on,'tog-stream-lbl','SSE','Poll');
+  dmzLog('lin','→',`Stream mode: ${on?'SSE':'polling'}`);
+});
+function doRestart(){
+  document.getElementById('ps-text').textContent='Restarting…';
+  document.getElementById('psd').style.background='var(--warn)';
+  dmzLog('lwn','!','Proxy restarting…');
+  reqCount=0;document.getElementById('ps-count').textContent='0 req';
+  setTimeout(()=>{
+    document.getElementById('ps-text').textContent='Proxy running — localhost:8765';
+    document.getElementById('psd').style.background='var(--acc2)';
+    dmzLog('lok','✓','Proxy restarted OK');
+  },1400);
+}
+document.getElementById('restart-btn').addEventListener('click',doRestart);
+document.getElementById('qa-restart').addEventListener('click',()=>{showPanel('dmz');doRestart();});
+document.getElementById('qa-kill').addEventListener('click',()=>{
+  proxyOn=false;
+  setToggle('tog-proxy',false,'tog-proxy-lbl','On','Off');
+  document.getElementById('psd').style.background='var(--err)';
+  document.getElementById('ps-text').textContent='Proxy stopped';
+  dmzLog('ler','✗','Runtime killed');
+  showPanel('dmz');
+});
+setInterval(()=>{
+  if(!proxyOn||paused)return;
+  reqCount+=Math.floor(Math.random()*3);
+  document.getElementById('ps-count').textContent=reqCount+' req';
+},3200);
+
+/* ══════════════════════════════════════════════
+   FEEDBACK LOOP — triggers LEARNING state on mark
+══════════════════════════════════════════════ */
+let feedbackRunning=false;
+document.getElementById('qa-feedback').addEventListener('click',()=>{
+  if(feedbackRunning||paused)return;
+  feedbackRunning=true;
+  showPanel('dmz');
+  /* switch to MCP tab to show progress */
+  document.querySelector('[data-dmz="mcp"]').click();
+  setMarkState('learning');
+  dmzLog('lin','→','Feedback loop initiated — coordinator→student pass 1/3');
+
+  /* simulate multi-pass feedback loop */
+  const passes=[
+    {t:900, msg:'Pass 1 complete — loss: 0.842 → 0.718'},
+    {t:1900,msg:'Pass 2 complete — loss: 0.718 → 0.601'},
+    {t:2900,msg:'Pass 3 complete — loss: 0.601 → 0.489'},
+    {t:3600,msg:'Feedback loop complete. Weights updated.'},
+  ];
+  passes.forEach((p,i)=>{
+    setTimeout(()=>{
+      dmzLog(i<passes.length-1?'lin':'lok',i<passes.length-1?'→':'✓',p.msg);
+      if(i===passes.length-1){
+        feedbackRunning=false;
+        /* brief learning flash → back to idle */
+        setTimeout(()=>setMarkState('idle'),600);
+      }
+    },p.t);
+  });
+});
+
+/* ══════════════════════════════════════════════
+   MCP SCAN
+══════════════════════════════════════════════ */
+let scanning=false;
+function doScan(){
+  if(scanning||paused)return;scanning=true;
+  const fill=document.getElementById('scan-fill');
+  const lbl=document.getElementById('scan-lbl');
+  fill.style.width='0%';fill.classList.add('running');
+  lbl.textContent='Scanning…';dmzLog('lin','→','MCP scan started');
+  let pct=0;
+  const iv=setInterval(()=>{
+    pct+=Math.random()*16+10;if(pct>100)pct=100;
+    fill.style.width=Math.round(pct)+'%';
+    if(pct>=100){
+      clearInterval(iv);fill.classList.remove('running');lbl.textContent='3/4 ok';
+      document.getElementById('mcp-shell-st').textContent='Connected';
+      document.getElementById('mcp-shell-st').className='mcp-st ok';
+      document.getElementById('mcp-shell-row').className='mcp-row conn';
+      dmzLog('lok','✓','shell-executor connected');
+      dmzLog('lwn','!','web-search: SERPAPI_KEY missing');
+      scanning=false;
+    }
+  },200);
+}
+document.getElementById('scan-btn').addEventListener('click',doScan);
+document.getElementById('scan-trigger-hdr').addEventListener('click',doScan);
+document.getElementById('qa-scan').addEventListener('click',()=>{
+  showPanel('dmz');
+  setTimeout(()=>{document.querySelector('[data-dmz="mcp"]').click();doScan();},80);
+});
+
+/* ══════════════════════════════════════════════
+   MODEL ACTIONS
+══════════════════════════════════════════════ */
+let activeModel='qwen3-vl:8b';
+document.querySelectorAll('.mc:not(.ghost)').forEach(card=>{
+  card.querySelectorAll('.unload-btn,.load-btn').forEach(btn=>{
+    btn.addEventListener('click',e=>{
+      e.stopPropagation();
+      const name=card.dataset.model;
+      if(btn.classList.contains('unload-btn')){
+        card.classList.remove('state-active');
+        card.querySelector('.mc-badge').className='mc-badge local';
+        card.querySelector('.mc-badge').textContent='Local';
+        btn.textContent='Load Direct';btn.className='mc-btn primary load-btn';
+        activeModel=null;
+        document.getElementById('sb-model').textContent='No model active';
+        document.getElementById('model-chip-name').textContent='No model';
+        document.getElementById('settings-model').textContent='—';
+        dmzLog('lwn','!',`Unloaded: ${name}`);
+        /* mark goes idle with no model */
+        setMarkState('idle');
+      } else {
+        document.querySelectorAll('.mc:not(.ghost)').forEach(c=>{
+          c.classList.remove('state-active');
+          const b=c.querySelector('.mc-badge');if(b){b.className='mc-badge local';b.textContent='Local';}
+          const u=c.querySelector('.mc-btn.primary');if(u&&u.classList.contains('unload-btn')){u.textContent='Load Direct';u.className='mc-btn primary load-btn';}
+        });
+        card.classList.add('state-active');
+        card.querySelector('.mc-badge').className='mc-badge active';
+        card.querySelector('.mc-badge').textContent='Active';
+        btn.textContent='Unload';btn.className='mc-btn primary unload-btn';
+        activeModel=name;
+        document.getElementById('sb-model').textContent=name+' — Active';
+        document.getElementById('model-chip-name').textContent=name;
+        document.getElementById('settings-model').textContent=name;
+        /* switch endpoint if opencode selected */
+        if(name === 'opencode:online'){
+          llama.endpoint = opencodeEndpoint;
+          llama.health_endpoint = 'http://127.0.0.1:8080/health';
+          document.getElementById('sb-model').textContent='opencode — Online';
+          document.getElementById('model-chip-name').textContent='opencode';
+          dmzLog('lok','✓','Connected to opencode (online)');
+        } else {
+          llama.endpoint = localEndpoint;
+          llama.health_endpoint = 'http://127.0.0.1:8081/health';
+        }
+        dmzLog('lok','✓',`Loaded: ${name}`);
+        setMarkState('idle');
+      }
+    });
+  });
+  card.querySelector('.via-proxy-btn')?.addEventListener('click',e=>{
+    e.stopPropagation();
+    showPanel('dmz');
+    document.querySelector('[data-dmz="proxy"]').click();
+    dmzLog('lin','→',`Routing ${card.dataset.model} → :8765`);
+  });
+});
+
+/* ══════════════════════════════════════════════
+    OPENCODE — online model switching
+    ══════════════════════════════════════════════ */
+const opencodeEndpoint = 'http://127.0.0.1:8080/v1/chat/completions';
+const localEndpoint = 'http://127.0.0.1:8081/v1/chat/completions';
+
+async function checkOpencode(){
+  try{
+    const r = await fetch('http://127.0.0.1:8080/health', {method:'GET'});
+    return r.ok;
+  }catch{ return false; }
+}
+
+let opencodeAvailable = false;
+checkOpencode().then(ok=>{
+  opencodeAvailable = ok;
+  const badge = document.getElementById('opencode-badge');
+  const btn = document.getElementById('opencode-load-btn');
+  if(badge && btn){
+    if(ok){
+      badge.textContent = 'Available';
+      badge.className = 'mc-badge';
+      btn.textContent = 'Connect';
+      dmzLog('lok','✓','Opencode detected on :8080');
+    } else {
+      badge.textContent = 'Offline';
+      badge.className = 'mc-badge';
+      btn.textContent = 'Connect';
+      btn.disabled = true;
+      btn.style.opacity = '0.4';
+    }
+  }
+});
+
+/* ══════════════════════════════════════════════
+   PULL MODEL
+   ══════════════════════════════════════════════ */
+document.getElementById('pull-toggle').addEventListener('click',()=>{
+  const r=document.getElementById('pull-row');
+  r.classList.toggle('open');
+  if(r.classList.contains('open'))document.getElementById('pull-input').focus();
+});
+document.getElementById('pull-btn').addEventListener('click',()=>{
+  const val=document.getElementById('pull-input').value.trim();
+  if(!val)return;
+  dmzLog('lin','→',`Pulling: ${val}`);
+  /* pulling = learning state */
+  setMarkState('learning');
+  document.getElementById('pull-input').value='';
+  document.getElementById('pull-row').classList.remove('open');
+  setTimeout(()=>{
+    dmzLog('lok','✓',`Pulled: ${val}`);
+    setMarkState('idle');
+  },1800);
+});
+
+/* ══════════════════════════════════════════════
+   TOOLS TOGGLE
+══════════════════════════════════════════════ */
+const toolState={file:false,shell:false};
+function toggleTool(name,el){
+  toolState[name]=!toolState[name];
+  const dot=document.getElementById('dot-'+name);
+  if(dot)dot.className='tool-dot'+(toolState[name]?' on':'');
+}
+
+/* ══════════════════════════════════════════════
+   CHAT ENGINE — mark responds to chat state
+══════════════════════════════════════════════ */
+let chatBusy=false,sessionCount=2;
+function clearConsole(){document.getElementById('messages').innerHTML='';}
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}}
+function autoResize(el){el.style.height='36px';el.style.height=Math.min(el.scrollHeight,180)+'px';}
+function addMsg(html){document.getElementById('messages').innerHTML+=html;}
+
+async function sendMessage(){
+  const inp=document.getElementById('input');
+  const msg=inp.value.trim();
+  if(!msg||chatBusy||paused)return;
+  chatBusy=true;
+  inp.value='';inp.style.height='36px';
+  document.getElementById('send-btn').disabled=true;
+  const empty=document.getElementById('chat-empty');if(empty)empty.remove();
+  addMsg(`<div class="msg user"><div class="avatar user">🧑</div><div class="bubble">${msg}</div></div>`);
+
+  setMarkState('thinking');
+
+  const messagesEl=document.getElementById('messages');
+  const typingId='typing-'+Date.now();
+  addMsg(`<div class="msg" id="${typingId}"><div class="avatar agent av-thinking"><div class="av-bar"></div><div class="av-bar"></div><div class="av-bar"></div></div><div class="typing-bubble"><div class="tdot"></div><div class="tdot"></div><div class="tdot"></div></div></div>`);
+  messagesEl.scrollTop=99999;
+
+  const prov = providers[loop.state.provider] || llama;
+  const opts = {
+    baseUrl: loop.state.baseUrl || undefined,
+    model: loop.state.modelSpec || undefined,
+    max_tokens: loop.state.maxTokens || 256,
+    temperature: loop.state.temp ?? 0.7,
+  };
+
+  let textEl=null, acc='';
+  try{
+    for await (const chunk of prov.stream([{role:'user', content: msg}], opts)){
+      if(!chunk.text) continue;
+      if(!textEl){
+        const t=document.getElementById(typingId); if(t) t.remove();
+        const wrap=document.createElement('div');
+        wrap.className='msg';
+        wrap.innerHTML=`<div class="avatar agent"><div class="av-bar"></div><div class="av-bar"></div><div class="av-bar"></div></div><div class="bubble"></div>`;
+        messagesEl.appendChild(wrap);
+        textEl=wrap.querySelector('.bubble');
+      }
+      acc += chunk.text;
+      textEl.textContent = acc;
+      messagesEl.scrollTop=99999;
+    }
+    if(!textEl){
+      const t=document.getElementById(typingId); if(t) t.remove();
+      const wrap=document.createElement('div');
+      wrap.className='msg';
+      wrap.innerHTML=`<div class="avatar agent"><div class="av-bar"></div><div class="av-bar"></div><div class="av-bar"></div></div><div class="bubble" style="opacity:0.7;font-style:italic"></div>`;
+      wrap.querySelector('.bubble').textContent=`(${prov.label} returned no content)`;
+      messagesEl.appendChild(wrap);
+    }
+    setMarkState('idle');
+  } catch(e){
+    const t=document.getElementById(typingId); if(t) t.remove();
+    const wrap=document.createElement('div');
+    wrap.className='msg';
+    wrap.innerHTML=`<div class="avatar agent"><div class="av-bar"></div><div class="av-bar"></div><div class="av-bar"></div></div><div class="bubble" style="color:#f88"></div>`;
+    wrap.querySelector('.bubble').textContent=`${prov.label} error: ${e.message||e}`;
+    messagesEl.appendChild(wrap);
+    setMarkState('error');
+    setTimeout(()=>setMarkState('idle'), 1200);
+  } finally {
+    chatBusy=false;
+    document.getElementById('send-btn').disabled=false;
+    messagesEl.scrollTop=99999;
+  }
+}
+
+/* ── SESSION TABS ── */
+document.getElementById('add-session').addEventListener('click',()=>{
+  sessionCount++;
+  const tabs=document.getElementById('session-tabs');
+  const addBtn=document.getElementById('add-session');
+  const t=document.createElement('div');
+  t.className='session-tab';t.dataset.session=sessionCount-1;
+  t.innerHTML=`<div class="tab-dot"></div>Session ${sessionCount}`;
+  tabs.insertBefore(t,addBtn);
+  document.querySelectorAll('.session-tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.session-tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+  });
+  dmzLog('lin','→',`New session opened: Session ${sessionCount}`);
+});
+document.querySelectorAll('.session-tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.session-tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+  });
+});
+
+/* ══════════════════════════════════════════════
+   SIGNAL METER — reflects latency quality
+══════════════════════════════════════════════ */
+function updateSignal(ms){
+  /* 4-bar signal: <150=4, <250=3, <350=2, else=1 */
+  const bars=ms<150?4:ms<250?3:ms<350?2:1;
+  [0,1,2,3].forEach(i=>{
+    const sb=document.getElementById('sb'+i);
+    const lb=document.getElementById('lb'+i);
+    const lit=i<bars;
+    if(sb){sb.classList.toggle('lit',lit);}
+    if(lb){lb.style.background=lit?'var(--acc2)':'var(--text4)';}
+  });
+  document.getElementById('latency-chip').textContent=ms+'ms';
+  document.getElementById('latency-v').textContent=ms+'ms';
+  document.getElementById('sb-lat').textContent=ms+'ms';
+}
+
+/* ══════════════════════════════════════════════
+   LIVE STATS
+══════════════════════════════════════════════ */
+let uptimeSec=8040;
+setInterval(()=>{
+  if(paused)return;
+  uptimeSec++;
+  const h=Math.floor(uptimeSec/3600),m=Math.floor((uptimeSec%3600)/60);
+  document.getElementById('uptime-v').textContent=`${h}h ${m}m`;
+},1000);
+setInterval(()=>{
+  if(paused)return;
+  const lat=240+Math.floor(Math.random()*120);
+  updateSignal(lat);
+  document.getElementById('req-rate').textContent=Math.floor(Math.random()*8+8);
+},4000);
+updateSignal(280);
+
+/* ══════════════════════════════════════════════
+   LOOP — llama client (SSE + logprobs + abort)
+══════════════════════════════════════════════ */
+const llama = {
+  label: 'llama-server',
+  defaultUrl: 'http://127.0.0.1:8081',
+  defaultModel: 'gemma',
+  modelHint: 'model alias (e.g. gemma)',
+
+  async health(baseUrl){
+    const url = (baseUrl || this.defaultUrl).replace(/\/$/,'') + '/health';
+    try{
+      const r = await fetch(url, {method:'GET'});
+      return r.ok;
+    } catch(e){ return false; }
+  },
+
+  /* async generator yielding token chunks */
+  async *stream(messages, opts={}){
+    const ctrl = opts.abortCtrl || new AbortController();
+    const url = ((opts.baseUrl || this.defaultUrl).replace(/\/$/,'')) + '/v1/chat/completions';
+    const body = {
+      model: opts.model || this.defaultModel,
+      messages,
+      max_tokens: Math.max(opts.max_tokens || 256, 64),
+      temperature: opts.temperature ?? 0.7,
+      stream: true,
+      logprobs: true,
+      top_logprobs: 5,
+    };
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+    });
+    if(!res.ok || !res.body){
+      throw new Error(`llama-server HTTP ${res.status}`);
+    }
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    let idx = 0;
+    while(true){
+      const {done, value} = await reader.read();
+      if(done) break;
+      buf += dec.decode(value, {stream:true});
+      let nl;
+      while((nl = buf.indexOf('\n\n')) >= 0){
+        const evt = buf.slice(0, nl);
+        buf = buf.slice(nl+2);
+        const lines = evt.split('\n');
+        for(const ln of lines){
+          if(!ln.startsWith('data:')) continue;
+          const data = ln.slice(5).trim();
+          if(data === '[DONE]') return;
+          if(!data) continue;
+          let j;
+          try{ j = JSON.parse(data); } catch(e){ continue; }
+          const ch = j.choices?.[0];
+          if(!ch) continue;
+          const d = ch.delta || {};
+          const text = d.content ?? d.reasoning_content ?? '';
+          const phase = d.reasoning_content ? 'reasoning' : 'content';
+          if(!text && !ch.finish_reason) continue;
+          /* logprobs may be in ch.logprobs.content[] */
+          let lp = null, alts = [];
+          const lpc = ch.logprobs?.content;
+          if(Array.isArray(lpc) && lpc.length){
+            const first = lpc[0];
+            lp = first.logprob ?? null;
+            alts = (first.top_logprobs || []).map(a=>({text:a.token, logprob:a.logprob}));
+          }
+          if(text){
+            yield {text, logprob:lp, top_alternatives:alts, phase, index:idx++, finish:ch.finish_reason||null};
+          } else if(ch.finish_reason){
+            yield {text:'', logprob:null, top_alternatives:[], phase, index:idx, finish:ch.finish_reason};
+          }
+        }
+      }
+    }
+  },
+};
+
+/* ══════════════════════════════════════════════
+   LOOP — opencode adapter (sst/opencode session API)
+   Wire format: POST /session → POST /session/{id}/message → SSE /event
+   stream filtered by sessionID + assistant message.
+   No logprobs (opencode abstracts the provider).
+══════════════════════════════════════════════ */
+const opencode = {
+  label: 'opencode',
+  defaultUrl: 'http://127.0.0.1:4096',
+  defaultModel: 'anthropic/claude-3-5-sonnet',
+  modelHint: 'providerID/modelID (e.g. anthropic/claude-3-5-sonnet)',
+
+  async health(baseUrl){
+    const base = (baseUrl || this.defaultUrl).replace(/\/$/,'');
+    /* try /app first (opencode), fall back to root */
+    for(const path of ['/app','/']){
+      try{
+        const r = await fetch(base + path, {method:'GET'});
+        if(r.ok) return true;
+      } catch(e){}
+    }
+    return false;
+  },
+
+  async *stream(messages, opts={}){
+    const ctrl = opts.abortCtrl || new AbortController();
+    const base = ((opts.baseUrl || this.defaultUrl).replace(/\/$/,''));
+    const spec = (opts.model || this.defaultModel).split('/');
+    const providerID = spec[0] || 'anthropic';
+    const modelID = spec.slice(1).join('/') || 'claude-3-5-sonnet';
+
+    /* 1. create session */
+    const sessRes = await fetch(base + '/session', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: '{}',
+      signal: ctrl.signal,
+    });
+    if(!sessRes.ok) throw new Error(`opencode /session HTTP ${sessRes.status}`);
+    const sess = await sessRes.json();
+    const sessionID = sess.id || sess.sessionID || sess.session_id;
+    if(!sessionID) throw new Error('opencode /session: no id in response');
+
+    /* 2. open SSE stream BEFORE posting the message so we don't miss events */
+    const eventRes = await fetch(base + '/event', {
+      method:'GET',
+      signal: ctrl.signal,
+      headers:{'Accept':'text/event-stream'},
+    });
+    if(!eventRes.ok || !eventRes.body) throw new Error(`opencode /event HTTP ${eventRes.status}`);
+    const reader = eventRes.body.getReader();
+    const dec = new TextDecoder();
+
+    /* 3. flatten messages into a single user prompt
+       (opencode session API takes parts; we encode prior turns inline) */
+    const promptText = messages.map(m=>{
+      if(m.role === 'system')    return `[system]\n${m.content}`;
+      if(m.role === 'assistant') return `[assistant]\n${m.content}`;
+      return m.content;
+    }).join('\n\n');
+
+    /* 4. fire the message in parallel (don't await before reading events) */
+    const msgPromise = fetch(base + '/session/' + encodeURIComponent(sessionID) + '/message', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        providerID, modelID,
+        parts: [{type:'text', text: promptText}],
+      }),
+      signal: ctrl.signal,
+    }).catch(e=>{ if(e.name!=='AbortError') console.warn('opencode message POST error', e); });
+
+    /* 5. consume SSE events; emit text deltas for the assistant message */
+    let buf = '';
+    let assistantMsgID = null;
+    let lastTextLen = 0;
+    let idx = 0;
+    let done = false;
+
+    /* helper: extract text from a part regardless of opencode minor-version shape */
+    const partText = p => p?.text ?? p?.content?.text ?? p?.delta ?? null;
+    const partType = p => p?.type ?? p?.kind ?? null;
+
+    while(!done){
+      const {done:d, value} = await reader.read();
+      if(d) break;
+      buf += dec.decode(value, {stream:true});
+      let nl;
+      while((nl = buf.indexOf('\n\n')) >= 0){
+        const evt = buf.slice(0, nl);
+        buf = buf.slice(nl+2);
+        let evtType = null, dataStr = null;
+        for(const ln of evt.split('\n')){
+          if(ln.startsWith('event:')) evtType = ln.slice(6).trim();
+          else if(ln.startsWith('data:')) dataStr = (dataStr ? dataStr + '\n' : '') + ln.slice(5).trim();
+        }
+        if(!dataStr) continue;
+        let j;
+        try{ j = JSON.parse(dataStr); } catch(e){ continue; }
+
+        /* opencode wraps payloads under .properties or directly; probe both */
+        const props = j.properties || j.data || j;
+        const message = props.message || props.info;
+        const part = props.part;
+        const evSessionID = props.sessionID || message?.sessionID || part?.sessionID;
+
+        /* claim the first assistant message id we see for this session */
+        if(!assistantMsgID && evSessionID === sessionID && message?.role === 'assistant'){
+          assistantMsgID = message.id || message.messageID;
+        }
+
+        /* text-part updates → yield delta */
+        if(part && partType(part) === 'text'){
+          const owns = part.sessionID ? (part.sessionID === sessionID) : (evSessionID === sessionID);
+          if(owns){
+            if(!assistantMsgID) assistantMsgID = part.messageID || part.message_id;
+            const owningMsg = part.messageID || part.message_id;
+            if(!owningMsg || owningMsg === assistantMsgID){
+              const full = partText(part) || '';
+              if(full.length > lastTextLen){
+                const delta = full.slice(lastTextLen);
+                lastTextLen = full.length;
+                yield {
+                  text: delta, logprob: null, top_alternatives: [],
+                  phase: 'content', index: idx++, finish: null,
+                };
+              }
+            }
+          }
+        }
+
+        /* termination signals */
+        const isDone =
+          evtType === 'session.idle' ||
+          evtType === 'message.completed' ||
+          (message?.role === 'assistant' && (message?.finished || message?.completed)) ||
+          props.idle === true;
+        if(isDone && evSessionID === sessionID){
+          done = true;
+          break;
+        }
+      }
+    }
+
+    /* attempt to release the message POST without awaiting if still pending */
+    try{ await msgPromise; } catch(e){}
+  },
+};
+
+/* provider registry — runRollout looks up the active one */
+const providers = {
+  'llama-server': llama,
+  'opencode': opencode,
+};
+
+/* ══════════════════════════════════════════════
+   LOOP — runner (batch scheduler)
+══════════════════════════════════════════════ */
+const loop = {
+  state: {
+    running:false, batchSize:4, maxTokens:256, temp:0.7, intervalMs:0,
+    promptTemplate:'Tell me a short fact about {{topic}}.',
+    variables:[{name:'topic', values:['the moon','octopuses','linear algebra']}],
+    currentBatch:0, currentRollout:null,
+    rolloutCounter:0,
+    injectionMode:'preface',
+    injectionQueue:[],
+    /* provider routing */
+    provider:'llama-server',
+    baseUrl:'',     /* '' = use provider's defaultUrl */
+    modelSpec:'',   /* '' = use provider's defaultModel */
+  },
+
+  activeProvider(){ return providers[this.state.provider] || llama; },
+  history: [],   /* completed rollouts */
+  saved: [],     /* user-flagged samples */
+  rejected: new Set(),
+  savedTokens: new Set(),
+  currentRolloutTokens: [], /* live tokens of the active rollout */
+  tokensTotal:0,
+  logprobSum:0,
+  logprobN:0,
+  startedAt:0,
+  abortFlag:false,
+
+  parseVars(text){
+    const lines = text.split('\n').map(l=>l.trim()).filter(Boolean);
+    const vars = [];
+    for(const ln of lines){
+      const eq = ln.indexOf('=');
+      if(eq < 0) continue;
+      const name = ln.slice(0,eq).trim();
+      const values = ln.slice(eq+1).split(',').map(v=>v.trim()).filter(Boolean);
+      if(name && values.length) vars.push({name, values});
+    }
+    return vars;
+  },
+
+  expandPrompts(){
+    const tpl = this.state.promptTemplate;
+    const vars = this.state.variables;
+    const N = this.state.batchSize;
+    /* generate cartesian product, then sample N with shuffle */
+    let combos = [{}];
+    for(const v of vars){
+      const next = [];
+      for(const c of combos){
+        for(const val of v.values){
+          next.push({...c, [v.name]: val});
+        }
+      }
+      combos = next;
+    }
+    /* shuffle */
+    for(let i=combos.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [combos[i],combos[j]] = [combos[j],combos[i]];
+    }
+    /* take N (cycling if too few) */
+    const out = [];
+    for(let i=0;i<N;i++){
+      const c = combos[i % combos.length] || {};
+      let p = tpl;
+      for(const [k,v] of Object.entries(c)){
+        p = p.replaceAll('{{'+k+'}}', v);
+      }
+      out.push({prompt:p, vars:c});
+    }
+    return out;
+  },
+
+  async start(){
+    if(this.state.running || paused) return;
+    /* preflight: refuse with inline note if provider is unreachable */
+    const prov = this.activeProvider();
+    const url = this.state.baseUrl || prov.defaultUrl;
+    const reachable = await prov.health(url);
+    if(!reachable){
+      this._addLogBreak(`✗ ${prov.label} ${url} unreachable — start the server, then click Run again`);
+      document.getElementById('loop-status-dot').className = 'loop-status-dot err';
+      document.getElementById('loop-state-chip').textContent = 'no server';
+      if(typeof dmzLog === 'function') dmzLog('ler','✗',`Loop preflight: ${prov.label} ${url} unreachable`);
+      return;
+    }
+    this.state.running = true;
+    this.abortFlag = false;
+    this.startedAt = Date.now();
+    setMarkState('learning');
+    document.getElementById('loop-run-btn').textContent = '■ Stop';
+    document.getElementById('loop-run-btn').classList.add('running');
+    document.getElementById('loop-status-dot').className = 'loop-status-dot run';
+    document.getElementById('loop-state-chip').textContent = 'running';
+    document.getElementById('loop-nav-badge').style.display = 'inline-block';
+    if(typeof dmzLog === 'function') dmzLog('lin','→','Loop started — batch size '+this.state.batchSize);
+
+    try{
+      while(this.state.running && !this.abortFlag){
+        if(paused){ await new Promise(r=>setTimeout(r,300)); continue; }
+        await this.runBatch();
+        if(!this.state.running || this.abortFlag) break;
+        if(this.state.intervalMs > 0){
+          await new Promise(r=>setTimeout(r, this.state.intervalMs));
+        }
+      }
+    } catch(e){
+      console.error('loop error', e);
+      this._addLogBreak(`✗ ${e.message}`);
+      document.getElementById('loop-status-dot').className = 'loop-status-dot err';
+      document.getElementById('loop-state-chip').textContent = 'error';
+      if(typeof dmzLog === 'function') dmzLog('lwn','!','Loop error: '+e.message);
+      setMarkState('error');
+      setTimeout(()=>setMarkState('idle'), 1200);
+    } finally {
+      this.state.running = false;
+      document.getElementById('loop-run-btn').textContent = '▶ Run';
+      document.getElementById('loop-run-btn').classList.remove('running');
+      document.getElementById('loop-status-dot').className = 'loop-status-dot ok';
+      document.getElementById('loop-state-chip').textContent = 'idle';
+      document.getElementById('loop-nav-badge').style.display = 'none';
+      setMarkState('idle');
+      if(typeof dmzLog === 'function') dmzLog('lok','✓','Loop stopped');
+    }
+  },
+
+  stop(){
+    this.abortFlag = true;
+    this.state.running = false;
+    if(this.state.currentRollout?.abortCtrl){
+      try{ this.state.currentRollout.abortCtrl.abort(); } catch(e){}
+    }
+  },
+
+  async runBatch(){
+    this.state.currentBatch++;
+    const prompts = this.expandPrompts();
+    const N = prompts.length;
+    if(typeof dmzLog === 'function') dmzLog('lin','→',`Batch ${this.state.currentBatch} — ${N} rollouts`);
+    this._addLogBreak(`Batch ${this.state.currentBatch}`);
+    for(let i=0;i<N;i++){
+      if(!this.state.running || this.abortFlag) return;
+      while(paused){ await new Promise(r=>setTimeout(r,300)); }
+      this._setMeter('roll', `${i+1}/${N}`);
+      await this.runRollout(prompts[i], i+1, N);
+    }
+  },
+
+  async runRollout(promptObj, idx, total){
+    let messages = this.buildMessages(promptObj.prompt);
+    const rolloutId = ++this.state.rolloutCounter;
+    let abortCtrl = new AbortController();
+    this.state.currentRollout = {
+      id:rolloutId, prompt:promptObj.prompt, vars:promptObj.vars,
+      messages: structuredClone(messages),
+      tokens:[], abortCtrl, startedAt:Date.now(),
+    };
+    this.currentRolloutTokens = this.state.currentRollout.tokens;
+
+    /* render rollout banner */
+    this._addRolloutBanner(rolloutId, promptObj.prompt, idx, total);
+
+    /* keep generating; on interrupt, restart with partial assistant + injection */
+    let done = false;
+    while(!done){
+      let interrupted = false;
+      try{
+        const prov = this.activeProvider();
+        const stream = prov.stream(messages, {
+          max_tokens: this.state.maxTokens,
+          temperature: this.state.temp,
+          baseUrl: this.state.baseUrl || prov.defaultUrl,
+          model: this.state.modelSpec || prov.defaultModel,
+          abortCtrl,
+        });
+        for await (const chunk of stream){
+          if(!this.state.running || this.abortFlag) { done = true; break; }
+          if(chunk.text){
+            const tok = {
+              ...chunk,
+              rolloutId, tokenId: rolloutId+'_'+chunk.index,
+              t: Date.now(),
+            };
+            this.state.currentRollout.tokens.push(tok);
+            this._appendTokenToLog(tok);
+            this.tokensTotal++;
+            if(typeof tok.logprob === 'number'){
+              this.logprobSum += tok.logprob; this.logprobN++;
+            }
+            this._updateMeters();
+          }
+          /* check for interrupt-mode injection mid-stream */
+          const interruptInj = this.state.injectionQueue.find(c=>c.mode==='interrupt');
+          if(interruptInj){
+            interrupted = true;
+            try{ abortCtrl.abort(); } catch(e){}
+            break;
+          }
+        }
+        if(!interrupted) done = true;
+      } catch(e){
+        if(e.name === 'AbortError'){
+          if(!interrupted){ done = true; }
+        } else {
+          throw e;
+        }
+      }
+      if(interrupted){
+        const inj = this.state.injectionQueue.find(c=>c.mode==='interrupt');
+        if(!inj){ done = true; continue; }
+        /* remove that injection */
+        this.state.injectionQueue = this.state.injectionQueue.filter(c=>c!==inj);
+        injection.render();
+        /* assemble: original messages + partial assistant + user injection */
+        const partial = this.state.currentRollout.tokens
+          .filter(t=>t.phase==='content')
+          .map(t=>t.text).join('');
+        const newMessages = [...messages];
+        if(partial) newMessages.push({role:'assistant', content: partial});
+        newMessages.push({role:'user', content: inj.text});
+        messages = newMessages;
+        /* fresh AbortController for the continuation request */
+        abortCtrl = new AbortController();
+        this.state.currentRollout.abortCtrl = abortCtrl;
+        /* log */
+        this._addLogBreak(`↪ Interrupted: "${inj.text.slice(0,40)}${inj.text.length>40?'…':''}"`);
+        if(typeof dmzLog === 'function') dmzLog('lin','→',`Injection (interrupt) applied: ${inj.text.slice(0,40)}`);
+      }
+    }
+
+    /* archive */
+    this.state.currentRollout.completion = this.state.currentRollout.tokens
+      .filter(t=>t.phase==='content').map(t=>t.text).join('');
+    this.history.push(structuredClone(this.state.currentRollout));
+    if(this.history.length > 50) this.history.shift();
+    this.state.currentRollout = null;
+    persistence.save();
+  },
+
+  buildMessages(userPrompt){
+    /* drain non-interrupt injections */
+    const prefaces = this.state.injectionQueue.filter(c=>c.mode==='preface');
+    const splices = this.state.injectionQueue.filter(c=>c.mode==='splice');
+    const remaining = this.state.injectionQueue.filter(c=>c.mode==='interrupt');
+    /* preface chips persist until manually removed; splice chips are consumed */
+    this.state.injectionQueue = [...prefaces, ...remaining];
+    if(splices.length) injection.render();
+
+    const msgs = [];
+    if(prefaces.length){
+      const sys = prefaces.map(p=>p.text).join(' ');
+      msgs.push({role:'system', content: sys});
+    }
+    let user = userPrompt;
+    if(splices.length){
+      user = userPrompt + '\n\n' + splices.map(s=>s.text).join('\n');
+    }
+    msgs.push({role:'user', content: user});
+    return msgs;
+  },
+
+  _setMeter(name, val){
+    const map = {batch:'loop-m-batch', roll:'loop-m-roll', tok:'loop-m-tok', saved:'loop-m-saved', lp:'loop-m-lp', tps:'loop-m-tps'};
+    const el = document.getElementById(map[name]); if(el) el.textContent = val;
+  },
+  _updateMeters(){
+    this._setMeter('batch', this.state.currentBatch);
+    this._setMeter('tok', this.tokensTotal);
+    this._setMeter('saved', this.saved.length);
+    if(this.logprobN) this._setMeter('lp', (this.logprobSum/this.logprobN).toFixed(2));
+    const dt = (Date.now() - this.startedAt) / 1000;
+    if(dt > 0.2) this._setMeter('tps', (this.tokensTotal/dt).toFixed(1));
+  },
+
+  _addLogBreak(text){
+    const log = document.getElementById('loop-log');
+    const empty = log.querySelector('.log-empty'); if(empty) empty.remove();
+    const br = document.createElement('div');
+    br.className = 'tok-rb';
+    br.textContent = '── ' + text + ' ──';
+    log.appendChild(br);
+    log.scrollTop = log.scrollHeight;
+  },
+  _addRolloutBanner(id, prompt, idx, total){
+    this._addLogBreak(`Rollout ${idx}/${total} · "${prompt.slice(0,60)}${prompt.length>60?'…':''}"`);
+  },
+  _appendTokenToLog(tok){
+    tokenLog.appendToken(tok);
+  },
+};
+
+/* ══════════════════════════════════════════════
+   LOOP — token log + McCandless detail card
+══════════════════════════════════════════════ */
+const tokenLog = {
+  selected: null,
+
+  /* color a token chip by logprob (high prob -> cool, low prob -> warm) */
+  colorFor(lp){
+    if(lp == null) return null;
+    /* lp typically -8 .. 0; clamp and remap */
+    const x = Math.min(Math.max(lp, -8), 0);
+    const t = (x + 8) / 8; /* 0 (low) .. 1 (high) */
+    /* warm (low) red 8 -> mid yellow 45 -> cool green 153 */
+    const h = 8 + t * (153 - 8);
+    const s = 70 - t * 15;
+    const l = 50 + t * 8;
+    return {bg:`hsla(${h},${s}%,${l}%,0.16)`, fg:`hsl(${h},${s}%,${l+18}%)`};
+  },
+
+  appendToken(tok){
+    const log = document.getElementById('loop-log');
+    const empty = log.querySelector('.log-empty'); if(empty) empty.remove();
+    /* newline tokens become block break */
+    if(tok.text === '\n' || tok.text === '\r\n'){
+      const br = document.createElement('br');
+      log.appendChild(br);
+      log.scrollTop = log.scrollHeight;
+      return;
+    }
+    const span = document.createElement('span');
+    span.className = 'tok' + (tok.phase==='reasoning' ? ' tok-reasoning' : '');
+    span.dataset.tid = tok.tokenId;
+    const c = this.colorFor(tok.logprob);
+    if(c){ span.style.background = c.bg; span.style.color = c.fg; }
+    /* in cards view, structured row */
+    if(log.classList.contains('view-cards')){
+      const txt = document.createElement('span'); txt.className='tok-text'; txt.textContent = tok.text;
+      const meta = document.createElement('span'); meta.className='tok-meta';
+      meta.textContent = tok.logprob != null ? tok.logprob.toFixed(2) : '—';
+      span.appendChild(txt); span.appendChild(meta);
+    } else {
+      span.textContent = tok.text;
+    }
+    span.addEventListener('click', ()=> this.select(tok.tokenId));
+    log.appendChild(span);
+    /* trim if too long */
+    const max = 2500;
+    while(log.childElementCount > max){ log.removeChild(log.firstElementChild); }
+    log.scrollTop = log.scrollHeight;
+  },
+
+  findToken(tid){
+    /* search live rollout, then history */
+    const cur = loop.state.currentRollout;
+    if(cur){
+      const t = cur.tokens.find(x=>x.tokenId===tid); if(t) return {tok:t, rollout:cur};
+    }
+    for(let i=loop.history.length-1;i>=0;i--){
+      const r = loop.history[i];
+      const t = r.tokens.find(x=>x.tokenId===tid);
+      if(t) return {tok:t, rollout:r};
+    }
+    return null;
+  },
+
+  select(tid){
+    document.querySelectorAll('.tok.selected').forEach(s=>s.classList.remove('selected'));
+    const span = document.querySelector('.tok[data-tid="'+CSS.escape(tid)+'"]');
+    if(span) span.classList.add('selected');
+    this.selected = tid;
+    this.renderDetail(tid);
+  },
+
+  renderDetail(tid){
+    const found = this.findToken(tid);
+    const detail = document.getElementById('tok-detail');
+    if(!found){ detail.innerHTML = '<div class="td-empty">Token not found.</div>'; return; }
+    const {tok, rollout} = found;
+
+    /* alternatives, ensure chosen token is included */
+    const alts = [...(tok.top_alternatives || [])];
+    if(!alts.find(a=>a.text===tok.text) && tok.logprob != null){
+      alts.unshift({text:tok.text, logprob:tok.logprob});
+    }
+    /* sort by logprob desc */
+    alts.sort((a,b)=>(b.logprob ?? -99) - (a.logprob ?? -99));
+    /* normalize to probs */
+    const maxLp = alts.length ? Math.max(...alts.map(a=>a.logprob ?? -99)) : 0;
+    const probs = alts.map(a => Math.exp((a.logprob ?? -99) - maxLp));
+    const probSum = probs.reduce((a,b)=>a+b, 0) || 1;
+
+    /* sparkline: ±10 logprob window */
+    const tokens = rollout.tokens;
+    const i = tokens.indexOf(tok);
+    const lo = Math.max(0, i-10), hi = Math.min(tokens.length, i+11);
+    const window = tokens.slice(lo, hi);
+    const sparkSvg = this._sparkline(window, i - lo);
+
+    const isSaved = loop.savedTokens.has(tok.tokenId);
+    const isRejected = loop.rejected.has(tok.tokenId);
+
+    const altsHtml = alts.slice(0,5).map((a,k)=>{
+      const p = (probs[k]/probSum*100).toFixed(1);
+      const isCh = a.text === tok.text;
+      const safeT = (a.text||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'\\n').replace(/ /g,'·');
+      return `<div class="alt-row${isCh?' is-chosen':''}">
+        <div class="alt-tok">${safeT||'∅'}</div>
+        <div class="alt-bar-wrap"><div class="alt-bar" style="width:${p}%"></div></div>
+        <div class="alt-prob">${p}%</div>
+      </div>`;
+    }).join('');
+
+    const safeTokDisplay = (tok.text||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'\\n').replace(/ /g,'·');
+
+    detail.innerHTML = `
+      <div class="td-card">
+        <div class="td-head">
+          <div class="td-tok-text">${safeTokDisplay||'∅'}</div>
+          <div class="td-meta-block">
+            <div><b>rollout</b> #${rollout.id} · pos ${tok.index}</div>
+            <div><b>logprob</b> ${tok.logprob != null ? tok.logprob.toFixed(3) : '—'}</div>
+            <div><b>phase</b> ${tok.phase}</div>
+          </div>
+        </div>
+
+        <div class="td-section">
+          <div class="td-section-lbl">Top-5 alternatives at this position</div>
+          ${altsHtml || '<div class="td-empty" style="padding:8px;">No alt logprobs returned by server.</div>'}
+        </div>
+
+        <div class="td-section">
+          <div class="td-section-lbl">Logprob window (±10 tokens)</div>
+          ${sparkSvg}
+        </div>
+
+        <div class="td-section">
+          <div class="td-section-lbl">Source prompt</div>
+          <div class="fact-item" style="font-family:var(--mono);font-size:10px;line-height:1.5;">${(rollout.prompt||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>
+        </div>
+
+        <div class="td-actions">
+          <button class="td-act inj" id="td-act-inj">Inject token</button>
+          <button class="td-act inj" id="td-act-inj-span">Inject span (±5)</button>
+          <button class="td-act save${isSaved?' is-saved':''}" id="td-act-save">${isSaved?'✓ Saved':'Save sample'}</button>
+          <button class="td-act reject${isRejected?' is-rejected':''}" id="td-act-reject">${isRejected?'✓ Rejected':'Reject'}</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('td-act-inj').onclick = ()=> injection.add(tok.text, null, tok.tokenId);
+    document.getElementById('td-act-inj-span').onclick = ()=>{
+      const span = tokens.slice(Math.max(0,i-5), Math.min(tokens.length, i+6))
+        .map(t=>t.text).join('');
+      injection.add(span, null, tok.tokenId);
+    };
+    document.getElementById('td-act-save').onclick = ()=> loop_actions.toggleSave(tok, rollout);
+    document.getElementById('td-act-reject').onclick = ()=> loop_actions.toggleReject(tok, rollout);
+  },
+
+  _sparkline(window, chosenIdx){
+    if(!window.length) return '<svg class="spark"></svg>';
+    const W = 320, H = 48, pad = 4;
+    const lps = window.map(t => typeof t.logprob === 'number' ? t.logprob : -8);
+    const minLp = Math.min(...lps, -8);
+    const maxLp = Math.max(...lps, 0);
+    const range = (maxLp - minLp) || 1;
+    const stepX = (W - pad*2) / Math.max(window.length - 1, 1);
+    const pts = lps.map((lp, k) => {
+      const x = pad + k * stepX;
+      const y = pad + (H - pad*2) * (1 - (lp - minLp) / range);
+      return [x, y];
+    });
+    const path = pts.map((p, k) => (k===0?'M':'L') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+    const dots = pts.map((p, k) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${k===chosenIdx?2.5:1.4}" fill="${k===chosenIdx?'var(--acc1)':'var(--text3)'}"/>`).join('');
+    return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      <path d="${path}" stroke="var(--acc2)" stroke-width="1" fill="none" opacity="0.7"/>
+      ${dots}
+    </svg>`;
+  },
+};
+
+/* ══════════════════════════════════════════════
+   LOOP — save / reject actions
+══════════════════════════════════════════════ */
+const loop_actions = {
+  toggleSave(tok, rollout){
+    if(loop.savedTokens.has(tok.tokenId)){
+      loop.savedTokens.delete(tok.tokenId);
+      loop.saved = loop.saved.filter(s => s.tokenId !== tok.tokenId);
+    } else {
+      loop.savedTokens.add(tok.tokenId);
+      loop.saved.push({
+        tokenId: tok.tokenId,
+        prompt: rollout.prompt,
+        completion: rollout.tokens.filter(t=>t.phase==='content').map(t=>t.text).join(''),
+        chosen: tok.text,
+        rejected: tok.top_alternatives?.find(a=>a.text!==tok.text)?.text || null,
+        position: tok.index,
+        logprob: tok.logprob,
+        alternatives: tok.top_alternatives,
+        rolloutId: rollout.id,
+        timestamp: tok.t,
+        provider: loop.state.provider,
+        model: loop.state.modelSpec || loop.activeProvider().defaultModel,
+      });
+    }
+    loop._updateMeters();
+    persistence.save();
+    if(tokenLog.selected === tok.tokenId) tokenLog.renderDetail(tok.tokenId);
+  },
+  toggleReject(tok, rollout){
+    if(loop.rejected.has(tok.tokenId)) loop.rejected.delete(tok.tokenId);
+    else loop.rejected.add(tok.tokenId);
+    persistence.save();
+    if(tokenLog.selected === tok.tokenId) tokenLog.renderDetail(tok.tokenId);
+  },
+};
+
+/* ══════════════════════════════════════════════
+   LOOP — injection queue
+══════════════════════════════════════════════ */
+const injection = {
+  add(text, modeOverride, srcTokenId){
+    if(!text) return;
+    const mode = modeOverride || (document.querySelector('input[name="inj-mode"]:checked')?.value) || 'preface';
+    loop.state.injectionQueue.push({
+      id: 'inj_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),
+      text, mode, srcTokenId,
+    });
+    this.render();
+    if(typeof dmzLog === 'function') dmzLog('lin','→',`Queued [${mode}]: ${text.slice(0,40)}`);
+  },
+  remove(id){
+    loop.state.injectionQueue = loop.state.injectionQueue.filter(c=>c.id !== id);
+    this.render();
+  },
+  render(){
+    const q = document.getElementById('inj-queue');
+    if(!q) return;
+    if(!loop.state.injectionQueue.length){
+      q.innerHTML = '<div class="inj-empty">No injections queued.</div>';
+      return;
+    }
+    q.innerHTML = '';
+    for(const c of loop.state.injectionQueue){
+      const row = document.createElement('div');
+      row.className = 'inj-chip';
+      const safeT = c.text.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+      row.innerHTML = `
+        <span class="inj-chip-mode">${c.mode}</span>
+        <input class="inj-chip-text" value="${safeT.replace(/"/g,'&quot;')}" data-id="${c.id}"/>
+        <button class="inj-chip-x" data-x="${c.id}" title="Remove">×</button>
+      `;
+      q.appendChild(row);
+    }
+    q.querySelectorAll('.inj-chip-text').forEach(inp=>{
+      inp.addEventListener('input', e=>{
+        const c = loop.state.injectionQueue.find(x=>x.id===e.target.dataset.id);
+        if(c) c.text = e.target.value;
+      });
+    });
+    q.querySelectorAll('.inj-chip-x').forEach(btn=>{
+      btn.addEventListener('click', e=> this.remove(e.target.dataset.x));
+    });
+  },
+};
+
+/* ══════════════════════════════════════════════
+   LOOP — persistence + JSONL export
+══════════════════════════════════════════════ */
+const persistence = {
+  KEY_CFG: 'entity.loop.config',
+  KEY_SAVED: 'entity.loop.saved',
+  load(){
+    try{
+      const cfg = JSON.parse(localStorage.getItem(this.KEY_CFG) || '{}');
+      if(cfg.batchSize) loop.state.batchSize = cfg.batchSize;
+      if(cfg.maxTokens) loop.state.maxTokens = cfg.maxTokens;
+      if(typeof cfg.temp === 'number') loop.state.temp = cfg.temp;
+      if(typeof cfg.intervalMs === 'number') loop.state.intervalMs = cfg.intervalMs;
+      if(cfg.promptTemplate) loop.state.promptTemplate = cfg.promptTemplate;
+      if(cfg.varsText){ loop.state.variables = loop.parseVars(cfg.varsText); loop._varsText = cfg.varsText; }
+      if(cfg.injectionMode) loop.state.injectionMode = cfg.injectionMode;
+      if(cfg.provider && providers[cfg.provider]) loop.state.provider = cfg.provider;
+      if(typeof cfg.baseUrl === 'string') loop.state.baseUrl = cfg.baseUrl;
+      if(typeof cfg.modelSpec === 'string') loop.state.modelSpec = cfg.modelSpec;
+    } catch(e){}
+    try{
+      const saved = JSON.parse(localStorage.getItem(this.KEY_SAVED) || '[]');
+      if(Array.isArray(saved)){
+        loop.saved = saved;
+        for(const s of saved) loop.savedTokens.add(s.tokenId);
+      }
+    } catch(e){}
+  },
+  save(){
+    try{
+      localStorage.setItem(this.KEY_CFG, JSON.stringify({
+        batchSize: loop.state.batchSize,
+        maxTokens: loop.state.maxTokens,
+        temp: loop.state.temp,
+        intervalMs: loop.state.intervalMs,
+        promptTemplate: loop.state.promptTemplate,
+        varsText: loop._varsText || '',
+        injectionMode: loop.state.injectionMode,
+        provider: loop.state.provider,
+        baseUrl: loop.state.baseUrl,
+        modelSpec: loop.state.modelSpec,
+      }));
+      localStorage.setItem(this.KEY_SAVED, JSON.stringify(loop.saved));
+    } catch(e){}
+  },
+  exportJsonl(){
+    const lines = loop.saved.map(s => JSON.stringify({
+      prompt: s.prompt,
+      completion: s.completion,
+      chosen: s.chosen,
+      rejected: s.rejected,
+      position: s.position,
+      logprob: s.logprob,
+      alternatives: s.alternatives,
+      meta: {
+        rollout_id: s.rolloutId,
+        timestamp: s.timestamp,
+        provider: s.provider || loop.state.provider,
+        model: s.model || loop.state.modelSpec || loop.activeProvider().defaultModel,
+      },
+    })).join('\n');
+    const blob = new Blob([lines + '\n'], {type:'application/x-ndjson'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const ts = new Date().toISOString().replace(/[:.]/g,'-').slice(0,19);
+    a.href = url; a.download = `entity-samples-${ts}.jsonl`;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+    if(typeof dmzLog === 'function') dmzLog('lok','✓',`Exported ${loop.saved.length} samples`);
+  },
+};
+
+/* ══════════════════════════════════════════════
+   LOOP — wire UI
+══════════════════════════════════════════════ */
+(function wireLoop(){
+  /* load persisted config */
+  persistence.load();
+  /* hydrate provider inputs */
+  function hydrateProviderHints(){
+    const prov = loop.activeProvider();
+    document.getElementById('prov-url-hint').textContent = prov.defaultUrl;
+    document.getElementById('prov-model-hint').textContent = prov.modelHint;
+    document.getElementById('loop-baseurl').placeholder = prov.defaultUrl;
+    document.getElementById('loop-modelspec').placeholder = prov.defaultModel;
+  }
+  document.getElementById('loop-provider').value = loop.state.provider;
+  document.getElementById('loop-baseurl').value = loop.state.baseUrl || '';
+  document.getElementById('loop-modelspec').value = loop.state.modelSpec || '';
+  hydrateProviderHints();
+
+  document.getElementById('loop-provider').addEventListener('change', e=>{
+    loop.state.provider = e.target.value;
+    hydrateProviderHints();
+    persistence.save();
+    if(window._loopRefreshHealth) window._loopRefreshHealth();
+  });
+  document.getElementById('loop-baseurl').addEventListener('input', e=>{
+    loop.state.baseUrl = e.target.value.trim();
+    persistence.save();
+  });
+  document.getElementById('loop-modelspec').addEventListener('input', e=>{
+    loop.state.modelSpec = e.target.value.trim();
+    persistence.save();
+  });
+  document.getElementById('loop-health-btn').addEventListener('click', ()=>{
+    if(window._loopRefreshHealth) window._loopRefreshHealth();
+  });
+
+  /* hydrate config inputs */
+  document.getElementById('loop-tpl').value = loop.state.promptTemplate;
+  if(loop._varsText) document.getElementById('loop-vars').value = loop._varsText;
+  document.getElementById('loop-bs').value = loop.state.batchSize;
+  document.getElementById('loop-bs-v').textContent = loop.state.batchSize;
+  document.getElementById('loop-mt').value = loop.state.maxTokens;
+  document.getElementById('loop-mt-v').textContent = loop.state.maxTokens;
+  document.getElementById('loop-tp').value = Math.round(loop.state.temp * 100);
+  document.getElementById('loop-tp-v').textContent = loop.state.temp.toFixed(2);
+  document.getElementById('loop-iv').value = loop.state.intervalMs;
+  document.getElementById('loop-iv-v').textContent = loop.state.intervalMs;
+  loop._setMeter('saved', loop.saved.length);
+
+  /* config inputs */
+  document.getElementById('loop-tpl').addEventListener('input', e=>{
+    loop.state.promptTemplate = e.target.value; persistence.save();
+  });
+  document.getElementById('loop-vars').addEventListener('input', e=>{
+    loop._varsText = e.target.value;
+    loop.state.variables = loop.parseVars(e.target.value);
+    persistence.save();
+  });
+  /* re-parse on load too */
+  loop._varsText = document.getElementById('loop-vars').value;
+  loop.state.variables = loop.parseVars(loop._varsText);
+
+  document.getElementById('loop-bs').addEventListener('input', e=>{
+    loop.state.batchSize = +e.target.value;
+    document.getElementById('loop-bs-v').textContent = e.target.value;
+    persistence.save();
+  });
+  document.getElementById('loop-mt').addEventListener('input', e=>{
+    loop.state.maxTokens = +e.target.value;
+    document.getElementById('loop-mt-v').textContent = e.target.value;
+    persistence.save();
+  });
+  document.getElementById('loop-tp').addEventListener('input', e=>{
+    loop.state.temp = (+e.target.value)/100;
+    document.getElementById('loop-tp-v').textContent = loop.state.temp.toFixed(2);
+    persistence.save();
+  });
+  document.getElementById('loop-iv').addEventListener('input', e=>{
+    loop.state.intervalMs = +e.target.value;
+    document.getElementById('loop-iv-v').textContent = e.target.value;
+    persistence.save();
+  });
+
+  /* run / stop */
+  document.getElementById('loop-run-btn').addEventListener('click', ()=>{
+    if(loop.state.running) loop.stop(); else loop.start();
+  });
+
+  /* clear log */
+  document.getElementById('loop-clear-btn').addEventListener('click', ()=>{
+    document.getElementById('loop-log').innerHTML = '<div class="log-empty">Log cleared.</div>';
+    document.getElementById('tok-detail').innerHTML = '<div class="td-empty">Click a token in the log to inspect.</div>';
+  });
+
+  /* export */
+  document.getElementById('loop-export-btn').addEventListener('click', ()=> persistence.exportJsonl());
+
+  /* log view tabs */
+  document.querySelectorAll('.log-tab').forEach(t=>{
+    t.addEventListener('click', ()=>{
+      document.querySelectorAll('.log-tab').forEach(x=>x.classList.remove('active'));
+      t.classList.add('active');
+      const log = document.getElementById('loop-log');
+      log.classList.toggle('view-cards', t.dataset.logview === 'cards');
+    });
+  });
+
+  /* injection input */
+  document.getElementById('inj-input').addEventListener('keydown', e=>{
+    if(e.key === 'Enter'){
+      const v = e.target.value.trim();
+      if(v){ injection.add(v); e.target.value=''; }
+    }
+  });
+  document.getElementById('inj-apply-now').addEventListener('click', ()=>{
+    const inp = document.getElementById('inj-input');
+    const v = inp.value.trim();
+    if(v){ injection.add(v, 'interrupt'); inp.value=''; }
+  });
+  document.querySelectorAll('input[name="inj-mode"]').forEach(r=>{
+    r.addEventListener('change', e=>{
+      loop.state.injectionMode = e.target.value;
+      persistence.save();
+    });
+  });
+  if(loop.state.injectionMode){
+    const r = document.querySelector('input[name="inj-mode"][value="'+loop.state.injectionMode+'"]');
+    if(r) r.checked = true;
+  }
+  injection.render();
+
+  /* health check on first panel open AND on provider change */
+  async function refreshHealth(){
+    const prov = loop.activeProvider();
+    const url = loop.state.baseUrl || prov.defaultUrl;
+    const ok = await prov.health(url);
+    document.getElementById('loop-status-dot').className = ok ? 'loop-status-dot ok' : 'loop-status-dot err';
+    document.getElementById('loop-state-chip').textContent = ok ? 'idle' : 'no server';
+    if(!ok && typeof dmzLog === 'function') dmzLog('lwn','!',`${prov.label} ${url} unreachable`);
+  }
+  let healthChecked = false;
+  const navLoop = document.getElementById('nav-loop');
+  navLoop.addEventListener('click', async ()=>{
+    if(healthChecked) return;
+    healthChecked = true;
+    refreshHealth();
+  });
+  /* expose for provider-row inputs to call after edits */
+  window._loopRefreshHealth = refreshHealth;
+})();
+</script>
+</body>
+</html>

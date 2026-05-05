@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ENTITY AI</title>
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" href="manifest.json"> <style>
+  :root {
+    /* New Palette */
+    --bg: #0a0a0a;
+    --text: #ffffff;
+    --muted: #a1a1a1;
+    --border: #222222;
+    --shadow: rgba(128, 128, 128, 0.15); /* ~grey shadow */
+    --accent: #0c0b09; /* Deep Accent */
+    
+    /* Sub-Accents & Interface Colors */
+    --surface: #141414;
+    --surface-hover: #1c1c1c;
+    --surface-active: #0c0b09; /* Map accent here for active backgrounds */
+    
+    --tool-bg: rgba(20, 20, 20, 0.7);
+    --tool-border: #333333;
+    
+    --success: #198754;
+    --danger: #dc3545;
+    
+    /* System Config */
+    --font-stack: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    --font-mono: "SF Mono", "ui-monospace", "Monaco", Menlo, Courier, monospace;
+    --safe-top: env(safe-area-inset-top);
+    --safe-bottom: env(safe-area-inset-bottom);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; outline: none; -webkit-tap-highlight-color: transparent; }
+  
+  body { 
+    background: var(--bg); 
+    color: var(--text); 
+    font-family: var(--font-stack); 
+    font-size: 14px; 
+    height: 100vh; 
+    display: flex; 
+    overflow: hidden; 
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* --- Navigation Sidebar --- */
+  aside { 
+    width: 240px; 
+    background: var(--bg); 
+    border-right: 1px solid var(--border); 
+    display: flex; 
+    flex-direction: column; 
+    flex-shrink: 0; 
+    padding: calc(16px + var(--safe-top)) 16px var(--safe-bottom); /* iOS support */
+    transition: width 0.3s ease;
+  }
+
+  .logo { 
+    display: flex; 
+    align-items: center; 
+    gap: 12px; 
+    font-weight: 700; 
+    font-size: 16px; 
+    letter-spacing: -0.02em;
+    margin-bottom: 24px;
+    padding-left: 8px;
+  }
+  
+  .logo-icon { 
+    width: 32px; height: 32px; 
+    background: var(--accent); 
+    color: #fff;
+    border-radius: 6px; 
+    display: flex; align-items: center; justify-content: center; 
+    font-size: 18px; 
+    font-weight: bold;
+    box-shadow: 0 4px 6px var(--shadow);
+  }
+  
+  .version { font-size: 11px; color: var(--muted); font-weight: 400; font-family: var(--font-mono); }
+
+  .sidebar-group { margin-bottom: 16px; }
+  .sidebar-label { 
+    font-size: 11px; 
+    font-weight: 600;
+    text-transform: uppercase; 
+    letter-spacing: 0.1em; 
+    color: var(--muted); 
+    margin: 8px 8px 6px; 
+  }
+  
+  .sidebar-item { 
+    padding: 10px 14px; 
+    border-radius: 8px; 
+    color: var(--text); 
+    font-size: 13px; 
+    cursor: pointer; 
+    display: flex; align-items: center; gap: 10px; 
+    transition: background 0.2s, color 0.2s;
+    user-select: none;
+    position: relative;
+  }
+  
+  .sidebar-item:hover { background: var(--surface-hover); }
+  
+  .sidebar-item.active { 
+    background: var(--surface-active); 
+    box-shadow: 0 2px 5px var(--shadow);
+  }
+  
+  /* subtle active indicator */
+  .sidebar-item.active::before {
+    content: '';
+    position: absolute;
+    left: -4px;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 16px;
+    width: 3px;
+    background: var(--text);
+    border-radius: 2px;
+  }
+  
+  .sidebar-item .icon { font-size: 15px; width: 20px; text-align: center; }
+
+  /* Tool specific badges */
+  .tool-meta { display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: 11px; color: var(--muted); }
+  .tool-status { width: 6px; height: 6px; border-radius: 50%; }
+  .tool-status.on { background: var(--success); }
+  .tool-status.off { background: var(--border); }
+
+  /* Bottom Area (Status & Settings) */
+  .sidebar-footer { margin-top: auto; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); padding-top: 16px; }
+  
+  .user-badge { 
+    display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 8px; background: var(--surface);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .user-badge:hover { background: var(--surface-hover); }
+  .user-avatar { width: 32px; height: 32px; background: #2a2a2a; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .user-name { font-size: 13px; font-weight: 500; }
+  .system-power { font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
+
+  .status-tag { 
+    font-size: 11px; font-family: var(--font-mono); font-weight: 600;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--muted); align-self: center; background: #1a1a1a; 
+    border-radius: 4px; padding: 3px 8px; display: inline-flex; align-items: center; gap: 6px; 
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); }
+  .status-dot.offline { background: var(--danger); animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+
+  /* --- Main Content Area --- */
+  main { 
+    flex: 1; 
+    display: flex; 
+    flex-direction: column; 
+    overflow: hidden; 
+    position: relative;
+    padding-top: var(--safe-top); /* Unified content top */
+  }
+
+  /* Title Bar (Modern Header) */
+  .title-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    background: rgba(10, 10, 10, 0.85);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .title-bar h1 { font-size: 16px; font-weight: 600; }
+  .header-actions { display: flex; gap: 10px; }
+
+  button { 
+    cursor: pointer; border: none; border-radius: 6px; font-family: inherit; font-size: 12px; font-weight: 500;
+    padding: 6px 14px; transition: 0.15s ease;
+  }
+  .btn-secondary { background: #1a1a1a; color: var(--text); border: 1px solid #2a2a2a; }
+  .btn-secondary:hover { background: #2a2a2a; }
+  .btn-danger { background: #2a1111; color: var(--danger); border: 1px solid #4a2222; }
+  .btn-danger:hover { background: #4a1c1c; }
+
+  /* --- Panels --- */
+  .panel { 
+    display: none; 
+    flex: 1; 
+    padding: 24px; 
+    overflow-y: auto; 
+    flex-direction: column; gap: 16px;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+  }
+  .panel.active { display: flex; }
+  .panel h2 { font-size: 15px; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+
+  .card { 
+    background: var(--surface); 
+    border: 1px solid var(--border); 
+    border-radius: 12px; 
+    padding: 18px; 
+    box-shadow: 0 2px 8px var(--shadow);
+    transition: box-shadow 0.2s;
+  }
+  .card:hover { box-shadow: 0 5px 15px var(--shadow); }
+  .card h3 { font-size: 13px; font-weight: 600; margin-bottom: 10px; color: var(--muted); }
+
+  /* Message Area */
+  #messages { flex: 1; display: flex; flex-direction: column; gap: 20px; max-width: 900px; margin: 0 auto; width: 100%; }
+  
+  .msg { display: flex; gap: 16px; }
+  .msg.user { flex-direction: row-reverse; }
+  
+  .avatar { 
+    width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; 
+    display: flex; align-items: center; justify-content: center; font-size: 16px; 
+    margin-top: 4px; /* align to text */
+  }
+  .avatar.agent { background: #2a2a2a; color: #fff; } /* Neutral agent */
+  .avatar.user { background: #1a1a1a; border: 1px solid var(--border); font-size: 14px; }
+  
+  .bubble { 
+    background: var(--surface); 
+    border: 1px solid var(--border); 
+    border-radius: 10px; padding: 14px 18px; 
+    line-height: 1.6; white-space: pre-wrap; max-width: 70%; 
+    font-size: 14px;
+  }
+  .msg.user .bubble { background: #1a1a1a; }
+  
+  /* Tool Events (Minimal and Modern) */
+  .tool-msg { align-self: flex-start; margin-left: 48px; position: relative; }
+  .tool-msg::before { content:''; position:absolute; left:-24px; top:0; bottom:0; width:2px; background:var(--border); border-radius:2px;}
+  .tool-event { color: var(--muted); font-family: var(--font-mono); font-size: 12px; display:flex; flex-direction:column; gap:4px; }
+  .tool-name { color: #fff; font-weight: 600; }
+  .tool-result { font-size: 11px; margin-top: 2px; }
+
+  /* Input Area (Floating) */
+  .input-wrapper {
+    width: 100%;
+    max-width: 900px; margin: 0 auto;
+    padding: 0 16px calc(16px + var(--safe-bottom));
+    background: linear-gradient(0deg, var(--bg) 80%, transparent 100%);
+    position: sticky; bottom: 0;
+  }
+  .input-area { 
+    padding: 10px; 
+    border: 1px solid var(--border); 
+    background: rgba(10, 10, 10, 0.9); 
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+  }
+  .input-row { display: flex; gap: 10px; align-items: flex-end; }
+  textarea { 
+    flex: 1; 
+    background: transparent; border: none;
+    color: var(--text); padding: 8px; font-size: 14px; resize: none; 
+    min-height: 38px; max-height: 200px; line-height: 1.5;
+  }
+  #send-btn { background: #fff; color: #000; padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 13px; height: 38px; }
+  #send-btn:disabled { background: #2a2a2a; color: #777; }
+
+  /* Forms & Settings */
+  .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-val { color: var(--muted); font-family: var(--font-mono); font-size: 12px; background: #1a1a1a; padding: 2px 6px; border-radius: 4px;}
+
+</style>
+</head>
+<body>
+
+  <aside>
+    <div class="logo">
+      <div class="logo-icon">E</div>
+      <div>ENTITY <span class="version"> Beta</span></div>
+    </div>
+    
+    <nav class="sidebar-group">
+      <div class="sidebar-label">CORE</div>
+      <div class="sidebar-item active" onclick="showPanel('chat')" id="nav-chat">
+        <span class="icon">💬</span> Chat
+      </div>
+      <div class="sidebar-item" onclick="showPanel('memory')" id="nav-memory">
+        <span class="icon">🧠</span> Knowledge Base
+      </div>
+      <div class="sidebar-item" onclick="showPanel('settings')" id="nav-settings">
+        <span class="icon">⚙️</span> Control Panel
+      </div>
+    </nav>
+
+    <div class="sidebar-group">
+      <div class="sidebar-label">AVAILABLE TOOLS</div>
+      <div class="sidebar-item" onclick="toggleTool('file')">
+        <span class="icon">📁</span> File I/O 
+        <div class="tool-meta"><span class="tool-status off" id="tool-file-status"></span>off</div>
+      </div>
+      <div class="sidebar-item" onclick="toggleTool('shell')">
+        <span class="icon">⚡</span> Execute (Sh) 
+        <div class="tool-meta"><span class="tool-status off" id="tool-shell-status"></span>off</div>
+      </div>
+      <div class="sidebar-item disabled" style="opacity:0.3; pointer-events:none">
+        <span class="icon">🔍</span> Search
+        <div class="tool-meta"><span class="tool-status on"></span></div>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="user-badge">
+        <div class="user-avatar">🧑</div>
+        <div>
+          <div class="user-name">Local User</div>
+          <div class="system-power">by TENSOR</div>
+        </div>
+      </div>
+      
+      <div class="status-tag">
+        <div class="status-dot" id="status-dot"></div>
+        <span id="status-text">INITIALIZING</span>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="title-bar">
+      <h1 id="panel-title">Workspace</h1>
+      <div class="header-actions">
+        <button class="btn-secondary" onclick="showPanel('memory')">Export memory</button>
+        <button class="btn-danger" onclick="clearHistory()">Clear Console</button>
+      </div>
+    </div>
+
+    <div class="panel active" id="panel-chat">
+      <div id="messages">
+        <div class="msg" style="margin-top:100px; justify-content:center; text-align:center; opacity:0.5;">
+            <p>ENTITY Console <br/> Session ready. Input command or message.</p>
+        </div>
+      </div>
+      
+      <div class="input-wrapper">
+        <div class="input-area">
+          <div class="input-row">
+            <textarea id="input" placeholder="Message entity…" rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+            <button id="send-btn" onclick="sendMessage()">Invoke</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-memory">
+      <h2>🧠 Knowledge System</h2>
+      <div class="card">
+        <h3>Remembered facts</h3>
+        <ul style="list-style:none; display:flex; flex-direction:column; gap:8px;" id="fact-list">
+          <li class="setting-val">User preferred language set to English</li>
+          <li class="setting-val">User is a developer</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-settings">
+      <h2>⚙️ System Configuration</h2>
+      <div class="card" id="settings-card">
+        <h3>Backend Parameters (from .env)</h3>
+        <div class="setting-row"><span>PROVISIONER</span><span class="setting-val">ollama</span></div>
+        <div class="setting-row"><span>MODEL</span><span class="setting-val">llama3:8b-instruct</span></div>
+        <div class="setting-row"><span>RUNTIME</span><span class="setting-val">TENSOR Core v1.2</span></div>
+      </div>
+    </div>
+  </main>
+
+<script>
+  const ENDPOINT = "http://127.0.0.1:8081/v1/chat/completions";
+  const MAX_TOKENS = 512;
+  const TEMPERATURE = 0.7;
+
+  let busy = false;
+  const history = [];
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => (
+    { "&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;", "'":"&#39;" }[c]
+  ));
+
+  function showPanel(name) {
+    const titleMap = {
+      'chat': 'Workspace Console',
+      'memory': 'Knowledge Management',
+      'settings': 'System Settings'
+    };
+    document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+    document.getElementById(`nav-${name}`)?.classList.add('active');
+    document.getElementById('panel-title').textContent = titleMap[name] || 'Workspace';
+    document.querySelectorAll('.panel').forEach(p => {
+      p.classList.toggle("active", p.id === `panel-${name}`);
+    });
+  }
+
+  function handleKey(e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  }
+
+  function autoResize(el) {
+    el.style.height = "38px";
+    el.style.height = Math.min(el.scrollHeight, 200) + "px";
+  }
+
+  function appendUser(text) {
+    const msgs = document.getElementById("messages");
+    const node = document.createElement("div");
+    node.className = "msg user";
+    node.innerHTML = `<div class="avatar user">🧑</div><div class="bubble">${esc(text)}</div>`;
+    msgs.appendChild(node);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function appendAgent({ content, reasoning, error }) {
+    const msgs = document.getElementById("messages");
+    const node = document.createElement("div");
+    node.className = "msg";
+    let body = "";
+    if (reasoning) {
+      body += `<details class="reasoning"><summary>thought</summary><pre>${esc(reasoning)}</pre></details>`;
+    }
+    if (error) {
+      body += `<div class="bubble" style="border-color:#a33;color:#f88;">${esc(error)}</div>`;
+    } else {
+      body += `<div class="bubble">${esc(content || "(no content)")}</div>`;
+    }
+    node.innerHTML = `<div class="avatar agent">E</div><div style="display:flex;flex-direction:column;gap:6px;">${body}</div>`;
+    msgs.appendChild(node);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  async function sendMessage() {
+    const input = document.getElementById("input");
+    const msg = input.value.trim();
+    if (!msg || busy) return;
+
+    busy = true;
+    input.value = "";
+    input.style.height = "38px";
+    const sendBtn = document.getElementById("send-btn");
+    sendBtn.disabled = true;
+
+    appendUser(msg);
+    history.push({ role: "user", content: msg });
+
+    try {
+      const res = await fetch(ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "gemma",
+          messages: history,
+          max_tokens: MAX_TOKENS,
+          temperature: TEMPERATURE
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
+      const data = await res.json();
+      const m = data.choices?.[0]?.message ?? {};
+      const content = m.content ?? "";
+      const reasoning = m.reasoning_content ?? "";
+      appendAgent({ content, reasoning });
+      history.push({ role: "assistant", content });
+    } catch (e) {
+      appendAgent({ error: `request failed: ${e.message}` });
+    } finally {
+      busy = false;
+      sendBtn.disabled = false;
+      input.focus();
+    }
+  }
+
+  function clearHistory() {
+    history.length = 0;
+    document.getElementById("messages").innerHTML = "";
+  }
+
+  async function probeServer() {
+    const dot = document.getElementById("status-dot");
+    const txt = document.getElementById("status-text");
+    try {
+      const r = await fetch(ENDPOINT.replace(/\/v1\/chat\/completions$/, "/health"));
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      dot.className = "status-dot";
+      txt.textContent = "CONNECTED · llama-server";
+    } catch (e) {
+      dot.className = "status-dot off";
+      txt.textContent = "DISCONNECTED · " + ENDPOINT;
+    }
+  }
+  probeServer();
+</script>
+</body>
+</html>
